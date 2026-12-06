@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Enums\LoginMethod;
 use App\Http\Responses\FailedPasswordResetLinkRequestResponse;
 use App\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -61,6 +62,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
             'canRegister' => Features::enabled(Features::registration()),
+            'lastLoginMethod' => LoginMethod::fromCookie($request->cookie('last_login_method'))?->value,
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]));

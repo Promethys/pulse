@@ -60,7 +60,7 @@ final class SignInWithProvider
         }
 
         if ($user->two_factor_secret && $user->two_factor_confirmed_at !== null) {
-            $request->session()->put(['login.id' => $user->id, 'login.remember' => true]);
+            $request->session()->put(['login.id' => $user->id, 'login.remember' => true, 'login.method' => $provider]);
 
             TwoFactorAuthenticationChallenged::dispatch($user);
 
