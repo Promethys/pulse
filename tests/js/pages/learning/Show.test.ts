@@ -81,6 +81,9 @@ describe('Learning Show', () => {
             ).toHaveAttribute('href', 'https://docs.example.test/plans');
             expect(screen.getByText('Programming')).toBeVisible();
             expect(
+                screen.getByRole('button', { name: 'Ask ChatGPT' }),
+            ).toBeVisible();
+            expect(
                 screen.queryByRole('button', { name: 'Read more' }),
             ).not.toBeInTheDocument();
         },

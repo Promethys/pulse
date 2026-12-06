@@ -2,9 +2,11 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ExternalLink } from '@lucide/vue';
 import { useTemplateRef } from 'vue';
+import AskAiButton from '@/components/pulse/AskAiButton.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCodeCopy } from '@/composables/useCodeCopy';
+import { learningPrompt } from '@/lib/askAi';
 import { formatDate } from '@/lib/dates';
 import { index } from '@/routes/learning';
 import type { LearningShowProps } from '@/types';
@@ -71,6 +73,7 @@ useCodeCopy(body, () => props.entry.body_html);
                         :href="index.url({ query: { tag: tag.slug } })"
                     />
                 </div>
+                <AskAiButton :parts="learningPrompt(entry)" />
             </CardContent>
         </Card>
     </div>

@@ -17,6 +17,9 @@ describe('TipCard', () => {
         );
         expect(screen.getByText('Programming')).toBeVisible();
         expect(
+            screen.getByRole('button', { name: 'Ask ChatGPT' }),
+        ).toBeVisible();
+        expect(
             screen.queryByRole('button', { name: 'Read more' }),
         ).not.toBeInTheDocument();
     });

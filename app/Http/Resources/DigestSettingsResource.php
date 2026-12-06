@@ -29,6 +29,7 @@ final class DigestSettingsResource extends JsonResource
             'learning_enabled' => $this->learning_enabled,
             'learning_time' => $this->learning_time,
             'max_items' => $this->max_items,
+            'ai_chat' => $this->ai_chat->value,
             'onboarded_at' => $this->onboarded_at?->toIso8601String(),
             'learning_available' => $this->user->learningAvailable(),
         ];

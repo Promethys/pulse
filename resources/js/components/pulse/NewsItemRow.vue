@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ExternalLink } from '@lucide/vue';
 import { computed } from 'vue';
+import AskAiButton from '@/components/pulse/AskAiButton.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
+import { newsPrompt } from '@/lib/askAi';
 import { dateParts } from '@/lib/dates';
 import type { NewsItem } from '@/types';
 
@@ -10,12 +12,12 @@ const date = computed(() => dateParts(props.item.date));
 </script>
 
 <template>
-    <article class="group border-b border-border py-4 last:border-0">
+    <article class="border-b border-border py-4 last:border-0">
         <a
             :href="item.url"
             target="_blank"
             rel="noreferrer"
-            class="block focus-ring"
+            class="group block focus-ring"
         >
             <h3
                 :title="item.title"
@@ -52,6 +54,7 @@ const date = computed(() => dateParts(props.item.date));
                         linked
                     />
                 </span>
+                <AskAiButton :parts="newsPrompt(item)" compact />
             </div>
             <a
                 :href="item.url"

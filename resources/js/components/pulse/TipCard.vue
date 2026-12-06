@@ -2,9 +2,11 @@
 import { Link } from '@inertiajs/vue3';
 import { Lightbulb } from '@lucide/vue';
 import { ref } from 'vue';
+import AskAiButton from '@/components/pulse/AskAiButton.vue';
 import ClampedProse from '@/components/pulse/ClampedProse.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { learningPrompt } from '@/lib/askAi';
 import { index, show } from '@/routes/learning';
 import type { LearningPost } from '@/types';
 
@@ -15,7 +17,7 @@ const expanded = ref(false);
 
 <template>
     <Card
-        class="gap-3 border-primary-strong/30 bg-primary/40 shadow-none dark:bg-primary/10"
+        class="h-full gap-3 border-primary-strong/30 bg-primary/40 shadow-none dark:bg-primary/10"
     >
         <CardHeader class="gap-1">
             <div
@@ -38,7 +40,7 @@ const expanded = ref(false);
                 >
             </h3>
         </CardHeader>
-        <CardContent class="space-y-3 text-sm leading-relaxed">
+        <CardContent class="flex flex-1 flex-col gap-3 text-sm leading-relaxed">
             <ClampedProse v-model:expanded="expanded" :html="tip.body_html" />
             <div
                 v-if="tip.tags.length"
@@ -51,6 +53,9 @@ const expanded = ref(false);
                     :name="tag.name"
                     :href="index.url({ query: { tag: tag.slug } })"
                 />
+            </div>
+            <div class="mt-auto">
+                <AskAiButton :parts="learningPrompt(tip)" />
             </div>
         </CardContent>
     </Card>

@@ -19,6 +19,7 @@ function digestProps() {
         ...props,
         settings: {
             ...props.settings,
+            ai_chat: 'chatgpt' as const,
             paused: false,
             paused_until: null as string | null,
         },
@@ -55,7 +56,19 @@ describe('Digest settings', () => {
                 learning_enabled: true,
                 learning_time: '09:30',
                 max_items: 20,
+                ai_chat: 'chatgpt',
             },
+            expect.any(Object),
+        );
+    });
+
+    it('saves the chosen AI chat', async () => {
+        const view = renderPage();
+        await view.user.click(screen.getByRole('radio', { name: /Claude/ }));
+        await view.user.click(screen.getByRole('button', { name: /^Save$/ }));
+        expect(view.put).toHaveBeenCalledWith(
+            '/settings/digest',
+            expect.objectContaining({ ai_chat: 'claude' }),
             expect.any(Object),
         );
     });
@@ -351,7 +364,9 @@ describe('Pause digests', () => {
                 'dark:bg-primary/10',
             );
             expect(status.parentElement).toContainElement(resume);
-            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('radio', { name: 'Until a date' }),
+            ).not.toBeInTheDocument();
             expect(
                 screen.queryByRole('button', { name: 'Pause digests' }),
             ).not.toBeInTheDocument();
