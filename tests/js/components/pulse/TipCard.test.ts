@@ -37,6 +37,24 @@ describe('TipCard', () => {
         expect(link.closest('.pulse-prose')).toHaveClass('line-clamp-6');
     });
 
+    it.each([
+        null,
+        [],
+        [
+            {
+                question: 'Question?',
+                options: ['One', 'Two', 'Three'],
+                answer: 0,
+            },
+        ],
+    ])('shows the quiz only when it has questions: %s', (quiz) => {
+        const tip = { ...learningPostProps('tip'), quiz };
+        render(TipCard, { props: { tip } });
+        const button = screen.queryByRole('button', { name: /Quiz yourself/ });
+        if (quiz?.length) expect(button).toBeVisible();
+        else expect(button).not.toBeInTheDocument();
+    });
+
     it('accepts no tags without inventing a chip', () => {
         const tip = learningPostProps('tip');
         tip.tags = [];

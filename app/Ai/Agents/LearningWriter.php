@@ -6,6 +6,7 @@ namespace App\Ai\Agents;
 
 use App\Enums\RatingReason;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\JsonSchema\Types\ArrayType;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
@@ -26,6 +27,7 @@ class LearningWriter implements Agent, HasStructuredOutput
         private readonly array $recentTipTitles,
         private readonly array $existingTags,
         private readonly array $feedback = [],
+        private readonly bool $withQuiz = false,
     ) {}
 
     public function instructions(): string
@@ -53,6 +55,7 @@ class LearningWriter implements Agent, HasStructuredOutput
             '',
             'Tags for both: 1 to 3 lowercase slugs. Reuse an existing tag whenever one fits.',
             'Existing tags: '.($this->existingTags === [] ? '(none yet)' : implode(', ', $this->existingTags)),
+            ...$this->quizInstructions(),
             '',
             'Do not repeat any of these recent tips: '.($this->recentTipTitles === [] ? '(none yet)' : implode(' | ', $this->recentTipTitles)),
         ]);
@@ -80,6 +83,19 @@ class LearningWriter implements Agent, HasStructuredOutput
         return $lines;
     }
 
+    /** @return list<string> */
+    private function quizInstructions(): array
+    {
+        if (! $this->withQuiz) {
+            return [];
+        }
+
+        return [
+            '',
+            'Quiz for both: 1 or 2 multiple-choice questions that check understanding of that tip or topic, never trivia. Each has 3 or 4 short options (plain text, at most 80 characters) and exactly one correct option; answer is its 0-based index. Vary the position of the correct option.',
+        ];
+    }
+
     public function schema(JsonSchema $schema): array
     {
         return [
@@ -87,6 +103,7 @@ class LearningWriter implements Agent, HasStructuredOutput
                 'title' => $schema->string()->required(),
                 'body' => $schema->string()->required(),
                 'tags' => $schema->array()->items($schema->string())->required(),
+                ...$this->quizSchema($schema),
             ])->required(),
             'topic' => $schema->object(fn (JsonSchema $schema) => [
                 'body' => $schema->string()->required(),
@@ -96,7 +113,22 @@ class LearningWriter implements Agent, HasStructuredOutput
                     'url' => $schema->string()->required(),
                 ]))->required(),
                 'tags' => $schema->array()->items($schema->string())->required(),
+                ...$this->quizSchema($schema),
             ])->required(),
         ];
+    }
+
+    /** @return array<string, ArrayType> */
+    private function quizSchema(JsonSchema $schema): array
+    {
+        if (! $this->withQuiz) {
+            return [];
+        }
+
+        return ['quiz' => $schema->array()->items($schema->object(fn (JsonSchema $schema) => [
+            'question' => $schema->string()->required(),
+            'options' => $schema->array()->items($schema->string())->required(),
+            'answer' => $schema->integer()->required(),
+        ]))->required()];
     }
 }

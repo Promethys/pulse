@@ -89,16 +89,17 @@ class LearningPipeline
 
     private function generate(Post $post, CarbonImmutable $today, User $user): void
     {
+        $withQuiz = (bool) $user->digestSettings?->quizzes_enabled;
         $topic = $this->topics->nextFor($user, $today);
-        $response = $this->ask($topic, $user);
+        $response = $this->ask($topic, $user, $withQuiz);
         $answer = $response->toArray();
 
-        [$tip, $topicPost] = DB::transaction(function () use ($post, $topic, $answer) {
+        [$tip, $topicPost] = DB::transaction(function () use ($post, $topic, $answer, $withQuiz) {
             $post->learningPosts()->delete();
 
             return [
-                $this->storeTip($post, is_array($answer['tip'] ?? null) ? $answer['tip'] : []),
-                $this->storeTopic($post, $topic, is_array($answer['topic'] ?? null) ? $answer['topic'] : []),
+                $this->storeTip($post, is_array($answer['tip'] ?? null) ? $answer['tip'] : [], $withQuiz),
+                $this->storeTopic($post, $topic, is_array($answer['topic'] ?? null) ? $answer['topic'] : [], $withQuiz),
             ];
         });
 
@@ -111,7 +112,7 @@ class LearningPipeline
         ]);
     }
 
-    private function ask(LearningTopic $topic, User $user): StructuredAgentResponse
+    private function ask(LearningTopic $topic, User $user, bool $withQuiz): StructuredAgentResponse
     {
         $recentTips = LearningPost::query()->where('learning_posts.kind', LearningKind::Tip);
         $recentTips->join('posts', 'posts.id', '=', 'learning_posts.post_id')->where('posts.user_id', $user->id);
@@ -124,6 +125,7 @@ class LearningPipeline
             feedback: array_values($user->ratings()->where('updated_at', '>=', now()->subDays(60))
                 ->with('learningPost')->latest('updated_at')->limit(30)->get()
                 ->map(fn (Rating $rating) => ['title' => $rating->learningPost->title, 'value' => $rating->value->value, 'reason' => $rating->reason?->value, 'note' => $rating->note])->all()),
+            withQuiz: $withQuiz,
         );
 
         try {
@@ -142,13 +144,14 @@ class LearningPipeline
     /**
      * @param  array<mixed>  $tip
      */
-    private function storeTip(Post $post, array $tip): LearningPost
+    private function storeTip(Post $post, array $tip, bool $withQuiz): LearningPost
     {
         $learningPost = $post->learningPosts()->create([
             'kind' => LearningKind::Tip,
             'title' => Str::limit(trim((string) ($tip['title'] ?? '')), 99, '…'),
             'body' => trim((string) ($tip['body'] ?? '')),
             'links' => [],
+            'quiz' => $withQuiz ? (new QuizSanitizer)->sanitize($tip['quiz'] ?? null) : null,
         ]);
 
         return $this->tag($learningPost, $tip['tags'] ?? []);
@@ -157,7 +160,7 @@ class LearningPipeline
     /**
      * @param  array<mixed>  $topicAnswer
      */
-    private function storeTopic(Post $post, LearningTopic $topic, array $topicAnswer): LearningPost
+    private function storeTopic(Post $post, LearningTopic $topic, array $topicAnswer, bool $withQuiz): LearningPost
     {
         $body = trim((string) ($topicAnswer['body'] ?? ''));
         $angle = trim((string) ($topicAnswer['stack_angle'] ?? ''));
@@ -171,6 +174,7 @@ class LearningPipeline
             'title' => $topic->title,
             'body' => $body,
             'links' => $this->aliveLinks($topicAnswer['links'] ?? []),
+            'quiz' => $withQuiz ? (new QuizSanitizer)->sanitize($topicAnswer['quiz'] ?? null) : null,
         ]);
 
         return $this->tag($learningPost, $topicAnswer['tags'] ?? []);

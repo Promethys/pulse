@@ -29,7 +29,7 @@ final class DigestController extends Controller
 
     public function update(UpdateDigestSettingsRequest $request, UpdateDigestSettings $action): RedirectResponse
     {
-        /** @var array{profile?: string|null, timezone: string, news_enabled: bool, news_time: string, learning_enabled: bool, learning_time: string, max_items: int, ai_chat?: string} $data */
+        /** @var array{profile?: string|null, timezone: string, news_enabled: bool, news_time: string, learning_enabled: bool, learning_time: string, max_items: int, ai_chat?: string, quizzes_enabled?: bool} $data */
         $data = $request->validated();
         $action->handle($request->user(), $data);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Digest settings saved.')]);

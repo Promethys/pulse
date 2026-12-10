@@ -17,7 +17,7 @@ final class UpdateDigestSettingsRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return [...$this->digestSettingsRules(), 'ai_chat' => ['sometimes', Rule::enum(AiChatTarget::class)]];
+        return [...$this->digestSettingsRules(), 'ai_chat' => ['sometimes', Rule::enum(AiChatTarget::class)], 'quizzes_enabled' => ['sometimes', 'boolean']];
     }
 
     /** @return list<callable> */

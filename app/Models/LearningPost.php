@@ -22,10 +22,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $title
  * @property string $body
  * @property list<array{title: string, url: string}> $links
+ * @property list<array{question: string, options: list<string>, answer: int}>|null $quiz
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['post_id', 'kind', 'learning_topic_id', 'title', 'body', 'links'])]
+#[Fillable(['post_id', 'kind', 'learning_topic_id', 'title', 'body', 'links', 'quiz'])]
 #[Hidden(['search'])]
 class LearningPost extends Model
 {
@@ -37,6 +38,7 @@ class LearningPost extends Model
         return [
             'kind' => LearningKind::class,
             'links' => 'array',
+            'quiz' => 'array',
         ];
     }
 

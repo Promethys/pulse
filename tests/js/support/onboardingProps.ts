@@ -133,6 +133,7 @@ export function onboardingProps() {
             learning_time: '09:30',
             max_items: 20,
             ai_chat: 'chatgpt' as const,
+            quizzes_enabled: false,
             onboarded_at: null,
             learning_available: true,
         },

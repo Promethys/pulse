@@ -27,9 +27,11 @@ final class PostMail extends Mailable
 
     public function content(): Content
     {
+        $body = implode("\n\n", RenderedPost::fromArray($this->post->rendered ?? [])->messages);
+
         return new Content(
             markdown: 'mail.post',
-            with: ['body' => implode("\n\n", RenderedPost::fromArray($this->post->rendered ?? [])->messages)],
+            with: ['body' => (string) preg_replace('/^Answer: \|\|(.+?)\|\|$/m', 'Answer: $1', $body)],
         );
     }
 }

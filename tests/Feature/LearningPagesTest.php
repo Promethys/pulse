@@ -244,6 +244,7 @@ class LearningPagesTest extends TestCase
             'id' => $entry->id, 'kind' => $entry->kind->value, 'date' => $date, 'title' => 'Learning',
             'body' => 'Use **EXPLAIN**.', 'body_html' => "<p>Use <strong>EXPLAIN</strong>.</p>\n", 'category' => $category,
             'links' => [['title' => 'Guide', 'url' => 'https://docs.example.test/guide']],
+            'quiz' => null,
             'rating' => null,
             'tags' => [['id' => $tag->id, 'slug' => $tag->slug, 'name' => $tag->name]],
         ];

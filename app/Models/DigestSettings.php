@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $learning_enabled
  * @property string $learning_time
  * @property AiChatTarget $ai_chat
+ * @property bool $quizzes_enabled
  * @property int $max_items
  * @property CarbonImmutable|null $paused_at
  * @property CarbonImmutable|null $paused_until
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
  */
-#[Fillable(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items', 'ai_chat'])]
+#[Fillable(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items', 'ai_chat', 'quizzes_enabled'])]
 class DigestSettings extends Model
 {
     /** @use HasFactory<DigestSettingsFactory> */
@@ -49,6 +50,7 @@ class DigestSettings extends Model
         return [
             'news_enabled' => 'boolean',
             'learning_enabled' => 'boolean',
+            'quizzes_enabled' => 'boolean',
             'max_items' => 'integer',
             'ai_chat' => AiChatTarget::class,
             'onboarded_at' => 'datetime',

@@ -83,4 +83,39 @@ class LearningWriterTest extends TestCase
         $this->assertSame('string', $topic['properties']['stack_angle']['type']);
         $this->assertArrayNotHasKey('laravel_angle', $topic['properties']);
     }
+
+    public function test_the_quiz_is_requested_in_the_instructions_and_schema_only_when_with_quiz(): void
+    {
+        $writer = new LearningWriter(profile: '', recentTipTitles: [], existingTags: [], withQuiz: true);
+        $schema = $writer->schema(new JsonSchemaTypeFactory);
+
+        $this->assertStringContainsString('Quiz for both: 1 or 2 multiple-choice questions that check understanding of that tip or topic, never trivia.', $writer->instructions());
+        $this->assertStringContainsString('Each has 3 or 4 short options (plain text, at most 80 characters) and exactly one correct option; answer is its 0-based index.', $writer->instructions());
+        $this->assertStringContainsString('Vary the position of the correct option.', $writer->instructions());
+        foreach (['tip', 'topic'] as $section) {
+            $object = $schema[$section]->toArray();
+            $this->assertContains('quiz', $object['required']);
+            $this->assertSame('array', $object['properties']['quiz']['type']);
+            $question = $object['properties']['quiz']['items'];
+            $this->assertSame('object', $question['type']);
+            $this->assertSame(['question', 'options', 'answer'], $question['required']);
+            $this->assertSame('string', $question['properties']['question']['type']);
+            $this->assertSame('array', $question['properties']['options']['type']);
+            $this->assertSame('integer', $question['properties']['answer']['type']);
+        }
+    }
+
+    public function test_nothing_about_quizzes_appears_by_default(): void
+    {
+        $writer = new LearningWriter(profile: '', recentTipTitles: [], existingTags: []);
+        $schema = $writer->schema(new JsonSchemaTypeFactory);
+
+        $this->assertStringNotContainsString('quiz', $writer->instructions());
+        $this->assertStringNotContainsString('Quiz', $writer->instructions());
+        foreach (['tip', 'topic'] as $section) {
+            $object = $schema[$section]->toArray();
+            $this->assertArrayNotHasKey('quiz', $object['properties']);
+            $this->assertNotContains('quiz', $object['required'] ?? []);
+        }
+    }
 }

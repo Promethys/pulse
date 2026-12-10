@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { BookOpen } from '@lucide/vue';
 import { ref } from 'vue';
 import AskAiButton from '@/components/pulse/AskAiButton.vue';
+import QuizSection from '@/components/pulse/QuizSection.vue';
 import RatingButtons from '@/components/pulse/RatingButtons.vue';
 import ClampedProse from '@/components/pulse/ClampedProse.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
@@ -56,6 +57,7 @@ const expanded = ref(false);
                     :href="index.url({ query: { tag: tag.slug } })"
                 />
             </div>
+            <QuizSection v-if="topic.quiz?.length" :quiz="topic.quiz" />
             <div class="mt-auto flex items-center justify-between gap-2">
                 <AskAiButton :parts="learningPrompt(topic)" />
                 <RatingButtons

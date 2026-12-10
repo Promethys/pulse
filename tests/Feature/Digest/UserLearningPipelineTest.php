@@ -25,6 +25,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Prompts\AgentPrompt;
@@ -402,6 +403,85 @@ class UserLearningPipelineTest extends TestCase
         $this->assertSame(PostStatus::Pending, $news->refresh()->status);
         $this->assertDatabaseCount('posts', 3);
         $this->assertDatabaseCount('learning_topic_usages', 2);
+    }
+
+    public function test_quizzes_are_not_requested_or_stored_when_the_toggle_is_off(): void
+    {
+        $answer = $this->answer();
+        $answer['tip']['quiz'] = [['question' => 'Ungated quiz?', 'options' => ['a', 'b', 'c'], 'answer' => 0]];
+        LearningWriter::fake([$answer])->preventStrayPrompts();
+        $this->mock(PostDeliverer::class)->shouldReceive('deliver')->once()->andReturn(0);
+
+        $post = app(LearningPipeline::class)->runFor($this->user, $this->today);
+
+        LearningWriter::assertPrompted(function (AgentPrompt $prompt): bool {
+            $this->assertStringNotContainsString('Quiz', (string) $prompt->agent->instructions());
+            $schema = $prompt->agent->schema(new JsonSchemaTypeFactory);
+            $this->assertArrayNotHasKey('quiz', $schema['tip']->toArray()['properties']);
+            $this->assertArrayNotHasKey('quiz', $schema['topic']->toArray()['properties']);
+
+            return true;
+        });
+        $this->assertNull($post->learningPosts()->where('kind', LearningKind::Tip)->value('quiz'));
+        $this->assertNull($post->learningPosts()->where('kind', LearningKind::Topic)->value('quiz'));
+    }
+
+    public function test_the_quiz_toggle_requests_and_stores_sanitized_quizzes_for_tip_and_topic(): void
+    {
+        $this->user->digestSettings()->update(['quizzes_enabled' => true]);
+        $answer = $this->answer();
+        $answer['tip']['quiz'] = [
+            ['question' => ' What traces a slow query? ', 'options' => ['EXPLAIN', 'SELECT *', 'COUNT(*)'], 'answer' => 0],
+        ];
+        $answer['topic']['quiz'] = [
+            ['question' => 'What makes retries safe?', 'options' => ['A unique constraint', 'A sleep', 'A cache', 'A log'], 'answer' => 0],
+            ['question' => 'Where does the key live?', 'options' => ['The request', 'The session', 'The kernel'], 'answer' => 1],
+        ];
+        LearningWriter::fake([$answer])->preventStrayPrompts();
+        $this->mock(PostDeliverer::class)->shouldReceive('deliver')->once()->andReturn(0);
+
+        $post = app(LearningPipeline::class)->runFor($this->user, $this->today);
+
+        LearningWriter::assertPrompted(fn (AgentPrompt $prompt) => str_contains((string) $prompt->agent->instructions(), 'Quiz for both:'));
+        $this->assertSame([
+            ['question' => 'What traces a slow query?', 'options' => ['EXPLAIN', 'SELECT *', 'COUNT(*)'], 'answer' => 0],
+        ], $post->learningPosts()->where('kind', LearningKind::Tip)->value('quiz'));
+        $this->assertSame([
+            ['question' => 'What makes retries safe?', 'options' => ['A unique constraint', 'A sleep', 'A cache', 'A log'], 'answer' => 0],
+            ['question' => 'Where does the key live?', 'options' => ['The request', 'The session', 'The kernel'], 'answer' => 1],
+        ], $post->learningPosts()->where('kind', LearningKind::Topic)->value('quiz'));
+        $text = implode("\n", $post->rendered['messages']);
+        $this->assertStringContainsString('## ❓ Quiz', $text);
+        $this->assertStringContainsString('**What traces a slow query?**', $text);
+        $this->assertStringContainsString('**Where does the key live?**', $text);
+        $this->assertStringContainsString('Answer: ||A||', $text);
+        $this->assertStringContainsString('Answer: ||B||', $text);
+    }
+
+    public function test_invalid_quiz_questions_are_dropped_and_extra_questions_are_trimmed_to_two(): void
+    {
+        $this->user->digestSettings()->update(['quizzes_enabled' => true]);
+        $answer = $this->answer();
+        $answer['tip']['quiz'] = [
+            ['question' => 'Out of range?', 'options' => ['a', 'b', 'c'], 'answer' => 3],
+            ['question' => '   ', 'options' => ['a', 'b', 'c'], 'answer' => 0],
+            ['question' => 'Two options?', 'options' => ['a', 'b'], 'answer' => 0],
+            ['question' => 'First valid?', 'options' => ['a', 'b', 'c'], 'answer' => 2],
+            ['question' => 'Second valid?', 'options' => ['a', 'b', 'c', 'd'], 'answer' => 1],
+            ['question' => 'Trimmed away?', 'options' => ['a', 'b', 'c'], 'answer' => 0],
+        ];
+        $answer['topic']['quiz'] = 'not a quiz';
+        LearningWriter::fake([$answer])->preventStrayPrompts();
+        $this->mock(PostDeliverer::class)->shouldReceive('deliver')->once()->andReturn(0);
+
+        $post = app(LearningPipeline::class)->runFor($this->user, $this->today);
+
+        $this->assertSame(PostStatus::Generated, $post->refresh()->status);
+        $this->assertSame([
+            ['question' => 'First valid?', 'options' => ['a', 'b', 'c'], 'answer' => 2],
+            ['question' => 'Second valid?', 'options' => ['a', 'b', 'c', 'd'], 'answer' => 1],
+        ], $post->learningPosts()->where('kind', LearningKind::Tip)->value('quiz'));
+        $this->assertNull($post->learningPosts()->where('kind', LearningKind::Topic)->value('quiz'));
     }
 
     private function learningUser(string $profile = 'A Python and Django developer.'): User

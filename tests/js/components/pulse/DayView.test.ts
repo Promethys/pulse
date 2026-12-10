@@ -62,7 +62,7 @@ describe('DayView', () => {
                     name: props.day.learning!.topic!.title,
                 }),
             ).toBeVisible();
-            expect(screen.queryByText('Quick recall')).not.toBeInTheDocument();
+            expect(screen.queryByText(/Quiz yourself/)).not.toBeInTheDocument();
             expect(
                 screen.getAllByRole('button', { name: 'Useful' }),
             ).toHaveLength(2);

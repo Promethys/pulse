@@ -35,9 +35,16 @@ export type NewsItem = {
     tags: DayTag[];
 };
 
+export type QuizQuestion = {
+    question: string;
+    options: string[];
+    answer: number;
+};
+
 export type LearningPost = {
     id: number;
     kind: 'tip' | 'topic';
+    quiz?: QuizQuestion[] | null;
     rating?: {
         value: 'up' | 'down';
         reason: string | null;

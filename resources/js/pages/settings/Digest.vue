@@ -42,6 +42,7 @@ const form = ref({
     learning_time: props.settings.learning_time,
     max_items: props.settings.max_items,
     ai_chat: props.settings.ai_chat,
+    quizzes_enabled: props.settings.quizzes_enabled,
 });
 const processing = ref(false);
 const pauseProcessing = ref(false);
@@ -249,6 +250,28 @@ function save() {
                     </div>
                     <InputError :message="errors[`${schedule.kind}_time`]" />
                     <InputError :message="errors[`${schedule.kind}_enabled`]" />
+                </div>
+                <div class="space-y-1.5">
+                    <div
+                        class="flex items-center gap-3 rounded-xl border border-border p-3"
+                    >
+                        <div class="flex-1">
+                            <Label for="quizzes">Quizzes</Label>
+                            <p class="text-xs text-muted-foreground">
+                                Add one or two multiple-choice questions to each
+                                tip and topic, on the web and in Discord.
+                            </p>
+                        </div>
+                        <Switch
+                            id="quizzes"
+                            v-model="form.quizzes_enabled"
+                            :disabled="
+                                !form.learning_enabled ||
+                                !settings.learning_available
+                            "
+                        />
+                    </div>
+                    <InputError :message="errors.quizzes_enabled" />
                 </div>
                 <div class="space-y-3">
                     <div class="flex justify-between">

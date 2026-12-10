@@ -74,7 +74,24 @@ class DigestSettingsPageTest extends TestCase
             ['news_time', '09:01'], ['news_time', '24:00'], ['news_time', null],
             ['learning_time', '9:30'], ['learning_time', '09:60'], ['learning_time', null],
             ['ai_chat', 'invalid'], ['max_items', 0], ['max_items', 21], ['max_items', 1.5], ['max_items', null],
+            ['quizzes_enabled', null], ['quizzes_enabled', 'yes'],
         ];
+    }
+
+    public function test_quizzes_enabled_defaults_to_false_can_be_saved_and_is_kept_when_omitted(): void
+    {
+        $user = User::factory()->onboarded()->create();
+        $this->actingAs($user)->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.quizzes_enabled', false));
+
+        $this->actingAs($user)->from('/settings/digest')->put('/settings/digest', [...$this->payload(), 'quizzes_enabled' => true])
+            ->assertRedirect('/settings/digest')->assertSessionHasNoErrors();
+        $this->assertTrue($user->digestSettings()->sole()->refresh()->quizzes_enabled);
+        $this->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.quizzes_enabled', true));
+
+        $this->put('/settings/digest', $this->payload())->assertSessionHasNoErrors();
+        $this->assertTrue($user->digestSettings()->sole()->refresh()->quizzes_enabled);
     }
 
     public function test_ai_chat_defaults_to_chatgpt_and_is_shared(): void
