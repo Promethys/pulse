@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Enums\RatingReason;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
 use Laravel\Ai\Promptable;
@@ -16,12 +18,14 @@ class LearningWriter implements Agent, HasStructuredOutput
 
     /**
      * @param  list<string>  $recentTipTitles
+     * @param  list<array{title: string, value: string, reason: ?string, note: ?string}>  $feedback
      * @param  list<string>  $existingTags
      */
     public function __construct(
         private readonly string $profile,
         private readonly array $recentTipTitles,
         private readonly array $existingTags,
+        private readonly array $feedback = [],
     ) {}
 
     public function instructions(): string
@@ -35,6 +39,7 @@ class LearningWriter implements Agent, HasStructuredOutput
         return implode("\n", [
             ...$lines,
             'Level: intermediate to advanced, never basics. No beginner material such as how to declare a variable; prefer something non-obvious that is worth researching further.',
+            ...$this->feedbackLines(),
             '',
             'Tip:',
             '- One practical, specific tip (git, the command line, Laravel, PHP, Claude Code, debugging, tooling…), not related to the topic.',
@@ -51,6 +56,28 @@ class LearningWriter implements Agent, HasStructuredOutput
             '',
             'Do not repeat any of these recent tips: '.($this->recentTipTitles === [] ? '(none yet)' : implode(' | ', $this->recentTipTitles)),
         ]);
+    }
+
+    /** @return list<string> */
+    private function feedbackLines(): array
+    {
+        if ($this->feedback === []) {
+            return [];
+        }
+
+        $lines = ['Reader feedback on recent posts (adapt the level and the choice of subjects; never mention this feedback):'];
+        foreach ($this->feedback as $feedback) {
+            $description = $feedback['value'] === 'up' ? 'Liked' : 'Disliked';
+            $reason = $feedback['reason'] === null ? null : RatingReason::tryFrom($feedback['reason']);
+            if ($reason === RatingReason::Other && filled($feedback['note'])) {
+                $description .= ', note: "'.Str::substr(Str::squish(str_replace('"', "'", $feedback['note'])), 0, 200).'"';
+            } elseif ($reason !== null) {
+                $description .= ', '.strtolower($reason->label());
+            }
+            $lines[] = "- {$description}: {$feedback['title']}";
+        }
+
+        return $lines;
     }
 
     public function schema(JsonSchema $schema): array

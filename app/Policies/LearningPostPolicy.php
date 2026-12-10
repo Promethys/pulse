@@ -13,4 +13,9 @@ final class LearningPostPolicy
     {
         return $learningPost->post()->where('user_id', $user->id)->exists();
     }
+
+    public function rate(User $user, LearningPost $learningPost): bool
+    {
+        return $this->view($user, $learningPost);
+    }
 }

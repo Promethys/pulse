@@ -64,10 +64,8 @@ describe('DayView', () => {
             ).toBeVisible();
             expect(screen.queryByText('Quick recall')).not.toBeInTheDocument();
             expect(
-                screen.queryByRole('button', {
-                    name: /Useful|Not useful|Too basic/,
-                }),
-            ).not.toBeInTheDocument();
+                screen.getAllByRole('button', { name: 'Useful' }),
+            ).toHaveLength(2);
         },
     );
 

@@ -56,7 +56,7 @@ final class DayQuery
         }
 
         if ($learningPost !== null) {
-            $entries = $learningPost->learningPosts()->with(['topic', 'tags'])->get();
+            $entries = $learningPost->learningPosts()->with(['topic', 'tags', 'rating' => fn ($query) => $query->where('user_id', $user->id)])->get();
             $learning = [
                 'status' => $learningPost->status,
                 'tip' => $entries->firstWhere('kind', LearningKind::Tip),

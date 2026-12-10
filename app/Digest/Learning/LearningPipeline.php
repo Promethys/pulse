@@ -16,6 +16,7 @@ use App\Enums\PostStatus;
 use App\Models\LearningPost;
 use App\Models\LearningTopic;
 use App\Models\Post;
+use App\Models\Rating;
 use App\Models\Tag;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -120,6 +121,9 @@ class LearningPipeline
             recentTipTitles: array_values(array_map(strval(...), $recentTips
                 ->latest('learning_posts.id')->limit(self::RECENT_TIPS)->pluck('learning_posts.title')->all())),
             existingTags: array_values(array_map(strval(...), Tag::query()->orderBy('slug')->pluck('slug')->all())),
+            feedback: array_values($user->ratings()->where('updated_at', '>=', now()->subDays(60))
+                ->with('learningPost')->latest('updated_at')->limit(30)->get()
+                ->map(fn (Rating $rating) => ['title' => $rating->learningPost->title, 'value' => $rating->value->value, 'reason' => $rating->reason?->value, 'note' => $rating->note])->all()),
         );
 
         try {

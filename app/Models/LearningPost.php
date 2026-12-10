@@ -11,8 +11,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
+ * @property-read Rating|null $rating
  * @property int $id
  * @property int $post_id
  * @property LearningKind $kind
@@ -52,6 +54,12 @@ class LearningPost extends Model
     public function topic(): BelongsTo
     {
         return $this->belongsTo(LearningTopic::class, 'learning_topic_id');
+    }
+
+    /** @return HasOne<Rating, $this> */
+    public function rating(): HasOne
+    {
+        return $this->hasOne(Rating::class);
     }
 
     /**

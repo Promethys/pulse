@@ -163,6 +163,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
         return $this->hasMany(LearningTopicUsage::class);
     }
 
+    /** @return HasMany<Rating, $this> */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
+    }
+
     public function learningAvailable(): bool
     {
         return $this->interests()->where('has_learning', true)->exists();

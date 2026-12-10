@@ -20,7 +20,7 @@ final class LearningQuery
      */
     public function list(User $user, ?LearningKind $kind = null, ?string $category = null, ?string $tagSlug = null, int $perPage = 30): LengthAwarePaginator
     {
-        $query = $this->owned($user)->with(['post', 'topic', 'tags']);
+        $query = $this->owned($user)->with(['post', 'topic', 'tags', 'rating' => fn ($query) => $query->where('user_id', $user->id)]);
 
         if ($kind !== null) {
             $query->where('kind', $kind);
@@ -53,7 +53,7 @@ final class LearningQuery
 
     public function find(User $user, int $id): ?LearningPost
     {
-        return $this->owned($user)->with(['post', 'topic', 'tags'])->find($id);
+        return $this->owned($user)->with(['post', 'topic', 'tags', 'rating' => fn ($query) => $query->where('user_id', $user->id)])->find($id);
     }
 
     /**

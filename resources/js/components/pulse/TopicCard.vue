@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { BookOpen } from '@lucide/vue';
 import { ref } from 'vue';
 import AskAiButton from '@/components/pulse/AskAiButton.vue';
+import RatingButtons from '@/components/pulse/RatingButtons.vue';
 import ClampedProse from '@/components/pulse/ClampedProse.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -55,8 +56,12 @@ const expanded = ref(false);
                     :href="index.url({ query: { tag: tag.slug } })"
                 />
             </div>
-            <div class="mt-auto">
+            <div class="mt-auto flex items-center justify-between gap-2">
                 <AskAiButton :parts="learningPrompt(topic)" />
+                <RatingButtons
+                    :learning-post-id="topic.id"
+                    :rating="topic.rating ?? null"
+                />
             </div>
         </CardContent>
     </Card>

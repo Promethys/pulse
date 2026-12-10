@@ -38,6 +38,11 @@ export type NewsItem = {
 export type LearningPost = {
     id: number;
     kind: 'tip' | 'topic';
+    rating?: {
+        value: 'up' | 'down';
+        reason: string | null;
+        note: string | null;
+    } | null;
     date?: string;
     title: string;
     body: string;

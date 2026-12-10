@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ExternalLink } from '@lucide/vue';
 import { useTemplateRef } from 'vue';
 import AskAiButton from '@/components/pulse/AskAiButton.vue';
+import RatingButtons from '@/components/pulse/RatingButtons.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCodeCopy } from '@/composables/useCodeCopy';
@@ -73,7 +74,13 @@ useCodeCopy(body, () => props.entry.body_html);
                         :href="index.url({ query: { tag: tag.slug } })"
                     />
                 </div>
-                <AskAiButton :parts="learningPrompt(entry)" />
+                <div class="flex items-center justify-between gap-2">
+                    <AskAiButton :parts="learningPrompt(entry)" />
+                    <RatingButtons
+                        :learning-post-id="entry.id"
+                        :rating="entry.rating ?? null"
+                    />
+                </div>
             </CardContent>
         </Card>
     </div>

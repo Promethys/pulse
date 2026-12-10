@@ -386,7 +386,7 @@ class ReadResourcesTest extends TestCase
         $this->assertSame('generated', $data['learning']['status']);
         $this->assertSame($tip->id, $data['learning']['tip']['id']);
         $this->assertNull($data['learning']['topic']);
-        $learningKeys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'tags'];
+        $learningKeys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'tags', 'rating'];
         if (array_key_exists('date', $data['learning']['tip'])) {
             $learningKeys[] = 'date';
             $this->assertSame('2026-10-29', $data['learning']['tip']['date']);

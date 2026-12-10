@@ -172,6 +172,59 @@ class UserLearningPipelineTest extends TestCase
         });
     }
 
+    public function test_recent_owned_ratings_are_passed_to_the_writer(): void
+    {
+        $other = $this->learningUser();
+        foreach ([[$this->user, 'Recent feedback', 5], [$this->user, 'Old feedback', 61], [$other, 'Private feedback', 5]] as [$owner, $title, $days]) {
+            $post = Post::factory()->create(['user_id' => $owner->id, 'date' => $this->today->subDays($days), 'kind' => PostKind::Learning]);
+            $entry = $post->learningPosts()->create(['kind' => LearningKind::Topic, 'title' => $title, 'body' => 'Body', 'links' => []]);
+            $rating = $owner->ratings()->create(['learning_post_id' => $entry->id, 'value' => 'down', 'reason' => 'too_basic']);
+            $rating->forceFill(['created_at' => $this->today->subDays($days), 'updated_at' => $this->today->subDays($days)])->save();
+        }
+        LearningWriter::fake([$this->answer()])->preventStrayPrompts();
+        $this->mock(PostDeliverer::class)->shouldReceive('deliver')->once()->andReturn(0);
+
+        app(LearningPipeline::class)->runFor($this->user, $this->today);
+
+        LearningWriter::assertPrompted(function (AgentPrompt $prompt): bool {
+            $instructions = (string) $prompt->agent->instructions();
+            $this->assertStringContainsString('- Disliked, too basic: Recent feedback', $instructions);
+            $this->assertStringNotContainsString('Old feedback', $instructions);
+            $this->assertStringNotContainsString('Private feedback', $instructions);
+
+            return true;
+        });
+    }
+
+    public function test_feedback_is_limited_to_thirty_most_recent_updates_in_order(): void
+    {
+        for ($i = 0; $i < 32; $i++) {
+            $post = Post::factory()->create(['user_id' => $this->user->id, 'date' => $this->today->subDays(100 + $i), 'kind' => PostKind::Learning]);
+            $entry = $post->learningPosts()->create(['kind' => LearningKind::Topic, 'title' => "Feedback {$i}", 'body' => 'Body', 'links' => []]);
+            $rating = $this->user->ratings()->create(['learning_post_id' => $entry->id, 'value' => 'up']);
+            $rating->forceFill(['created_at' => $this->today->subDays(100), 'updated_at' => $this->today->subMinutes($i)])->save();
+        }
+        LearningWriter::fake([$this->answer()])->preventStrayPrompts();
+        $this->mock(PostDeliverer::class)->shouldReceive('deliver')->once()->andReturn(0);
+
+        app(LearningPipeline::class)->runFor($this->user, $this->today);
+
+        LearningWriter::assertPrompted(function (AgentPrompt $prompt): bool {
+            $instructions = (string) $prompt->agent->instructions();
+            $last = -1;
+            foreach (range(0, 29) as $i) {
+                $position = strpos($instructions, "- Liked: Feedback {$i}\n");
+                $this->assertNotFalse($position);
+                $this->assertGreaterThan($last, $position);
+                $last = $position;
+            }
+            $this->assertStringNotContainsString('- Liked: Feedback 30', $instructions);
+            $this->assertStringNotContainsString('- Liked: Feedback 31', $instructions);
+
+            return true;
+        });
+    }
+
     public function test_blank_profile_and_empty_stack_angle_do_not_add_an_instance_profile_or_practice_section(): void
     {
         $this->user->digestSettings()->update(['profile' => null]);
