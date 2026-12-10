@@ -25,7 +25,7 @@ If Discord connections are not available on your Pulse instance, or you cannot a
 
 ### Pick what arrives
 
-Each destination has its own news and learning selection. News is your curated news digest. Learning contains the developer tip and topic of the day.
+Each destination has its own news and learning selection. News is your curated news digest. Learning contains the developer tip and topic of the day, plus a Quiz block with each answer behind a spoiler when **Quizzes** is enabled in **Settings → Digest**.
 
 | Destination                   | News | Learning |
 | ----------------------------- | ---- | -------- |

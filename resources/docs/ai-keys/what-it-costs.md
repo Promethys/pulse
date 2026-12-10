@@ -4,7 +4,7 @@ AI requests use your provider account. Some providers have free tiers, and yours
 
 A day makes two requests: one for news selection and one for learning. A typical day, with about 12 sources and 20 items, uses about 10,000 input tokens and 2,500 output tokens, so about 12,000 in total.
 
-Input grows with the number of sources and headlines, because Pulse sends them to the model for selection. Output is limited by **Max items per day**, so more items means more output.
+Input grows with the number of sources and headlines, because Pulse sends them to the model for selection. Output is limited by **Max items per day**, so more items means more output. Enabling **Quizzes** adds a few output tokens to the learning request; recent ratings add a small amount of input.
 
 Approximate cost of a typical day on Gemini's paid tier, at **prices as of November 2026**. Gemini's free tier costs nothing.
 
@@ -32,6 +32,6 @@ Using a fallback chain can make requests to another provider when the first is u
 
 ## Control what runs
 
-In **Settings → Digest**, you can turn off News or Learning and change **Max items per day**. The item setting limits news stories; it is not a spending cap.
+In **Settings → Digest**, you can turn off News or Learning, turn off **Quizzes** and change **Max items per day**. The item setting limits news stories; it is not a spending cap.
 
 Use your provider's billing controls to manage spending. Deleting your last personal key pauses scheduled digests unless your account has instance AI access.

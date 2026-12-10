@@ -15,7 +15,7 @@ describe('Privacy', () => {
             screen.getByRole('heading', { level: 1, name: 'Privacy' }),
         ).toBeVisible();
         expect(
-            screen.getByText('Last updated: November 1, 2026'),
+            screen.getByText('Last updated: December 10, 2026'),
         ).toBeVisible();
         const headings = screen.getAllByRole('heading', { level: 2 });
         expect(headings).toHaveLength(9);

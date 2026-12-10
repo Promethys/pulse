@@ -10,6 +10,12 @@ If there is no saved post for today, Pulse shows your latest saved day when one 
 
 Tips and topics appear above news grouped into sections. Story links open the original articles.
 
+## Ask AI about an item
+
+Use the **Ask AI** button on a news item, tip or topic to open your chosen AI chat in a new tab with a ready prompt about the item, or to copy the prompt. Choose the chat under **AI chat** in **Settings → Digest**; it runs in your browser and needs no AI key.
+
+Tips and topics can also be rated and quizzed on the day view. See [Learning](/docs/reading/learning).
+
 ## Move between days
 
 Use **Previous day** and **Next day** to move between saved dates. Choose **Pick a date** to open the calendar. Only dates with saved digests can be selected.

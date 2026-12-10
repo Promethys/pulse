@@ -10,7 +10,7 @@ Without an eligible interest, the Learning switch is unavailable.
 
 Pulse rotates through its learning topics, favouring topics you have not used or have not seen for longer, and tries to vary the category from the previous day.
 
-Your About you text helps the AI explain the material for your experience and stack. Recent tip titles are included to help avoid repetition. The topic can include an **In practice:** paragraph and further reading links.
+Your About you text helps the AI explain the material for your experience and stack. Recent tip titles are included to help avoid repetition, and your recent ratings help adjust the level and choice of subjects. See [Learning](/docs/reading/learning) for ratings and optional quizzes. The topic can include an **In practice:** paragraph and further reading links.
 
 ## Read it later
 
