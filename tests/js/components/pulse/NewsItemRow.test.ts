@@ -21,7 +21,9 @@ describe('NewsItemRow', () => {
         expect(screen.getByText(item.summary!)).toBeVisible();
         expect(screen.getByText(item.source!)).toBeVisible();
         expect(screen.getByText('Programming')).toBeVisible();
-        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Ask ChatGPT' }),
+        ).toBeVisible();
     });
 
     it('omits the summary paragraph when summary is null', () => {

@@ -38,7 +38,7 @@ class ShowcaseDataSeederTest extends TestCase
         'interest_source', 'source_subscriptions', 'tags', 'items', 'item_source',
         'posts', 'post_items', 'post_item_tag', 'learning_topics',
         'learning_posts', 'learning_post_tag', 'learning_topic_usages',
-        'delivery_channels', 'deliveries',
+        'delivery_channels', 'deliveries', 'ratings',
     ];
 
     protected function setUp(): void
@@ -107,6 +107,8 @@ class ShowcaseDataSeederTest extends TestCase
         $this->assertSame('09:30', substr($settings->learning_time, 0, 5));
         $this->assertTrue($settings->news_enabled);
         $this->assertTrue($settings->learning_enabled);
+        $this->assertTrue($settings->quizzes_enabled);
+        $this->assertSame('chatgpt', $settings->ai_chat->value);
         $this->assertSame(['Artificial Intelligence', 'DevOps', 'Programming'], $user->interests()->orderBy('name')->pluck('name')->all());
         $this->assertSame(3, $user->interests()->where('has_learning', true)->count());
         $this->assertGreaterThan(0, DB::table('tags')->count());
@@ -176,6 +178,8 @@ class ShowcaseDataSeederTest extends TestCase
         $other = User::factory()->onboarded()->create();
         $post = Post::factory()->for($other)->create(['date' => '2026-10-30', 'status' => PostStatus::Generated]);
         $selection = PostItem::factory()->create(['post_id' => $post->id, 'title' => 'Private news', 'summary' => 'Private summary']);
+        $learning = $post->learningPosts()->create(['kind' => LearningKind::Tip, 'title' => 'Private tip', 'body' => 'Private body', 'links' => []]);
+        $rating = $other->ratings()->create(['learning_post_id' => $learning->id, 'value' => 'up']);
         $channel = DeliveryChannel::factory()->for($other)->email()->create();
         $usage = LearningTopicUsage::factory()->for($other)->create(['used_on' => '2026-10-30']);
         $before = [
@@ -186,6 +190,7 @@ class ShowcaseDataSeederTest extends TestCase
             'item' => DB::table('items')->where('id', $selection->item_id)->first(),
             'channel' => DB::table('delivery_channels')->where('id', $channel->id)->first(),
             'usage' => DB::table('learning_topic_usages')->where('id', $usage->id)->first(),
+            'rating' => DB::table('ratings')->where('id', $rating->id)->first(),
         ];
 
         $this->seed(ShowcaseDataSeeder::class);
@@ -196,7 +201,7 @@ class ShowcaseDataSeederTest extends TestCase
             $table = match ($key) {
                 'user' => 'users', 'settings' => 'digest_settings', 'post' => 'posts',
                 'selection' => 'post_items', 'item' => 'items',
-                'channel' => 'delivery_channels', 'usage' => 'learning_topic_usages',
+                'channel' => 'delivery_channels', 'usage' => 'learning_topic_usages', 'rating' => 'ratings',
             };
             $this->assertNotNull($row);
             foreach ((array) $row as $column => $value) {
@@ -317,6 +322,54 @@ class ShowcaseDataSeederTest extends TestCase
         }
     }
 
+    public function test_learning_quizzes_and_ratings_cover_recent_days(): void
+    {
+        $this->seed(ShowcaseDataSeeder::class);
+
+        $user = $this->showcaseUser();
+        $posts = $user->posts()->where('kind', PostKind::Learning)->with('learningPosts.rating')->get();
+        $expected = [
+            '2026-10-29:tip' => ['up', 'right_level', null],
+            '2026-10-29:topic' => ['down', 'too_basic', null],
+            '2026-10-28:tip' => ['down', 'other', 'The snippet skips the error path, which is where this usually goes wrong.'],
+            '2026-10-27:topic' => ['up', 'learned_something', null],
+            '2026-10-26:tip' => ['up', null, null],
+        ];
+        $actual = [];
+        foreach ($posts as $post) {
+            $offset = (int) CarbonImmutable::parse($post->date->toDateString(), 'Europe/Paris')->diffInDays(CarbonImmutable::parse('2026-10-30', 'Europe/Paris'));
+            foreach ($post->learningPosts as $entry) {
+                $hasQuiz = $entry->kind === LearningKind::Tip ? $offset % 5 !== 4 : $offset === 0;
+                if ($hasQuiz) {
+                    $this->assertCount(1, $entry->quiz);
+                    $question = $entry->quiz[0];
+                    $this->assertNotEmpty($question['question']);
+                    $this->assertContains(count($question['options']), [3, 4]);
+                    foreach ($question['options'] as $option) {
+                        $this->assertNotEmpty($option);
+                        $this->assertLessThanOrEqual(80, mb_strlen($option));
+                    }
+                    $this->assertIsInt($question['answer']);
+                    $this->assertGreaterThanOrEqual(0, $question['answer']);
+                    $this->assertLessThan(count($question['options']), $question['answer']);
+                } else {
+                    $this->assertNull($entry->quiz);
+                }
+                if ($entry->rating !== null) {
+                    $this->assertSame($user->id, $entry->rating->user_id);
+                    $actual[$post->date->toDateString().':'.$entry->kind->value] = [
+                        $entry->rating->value->value, $entry->rating->reason?->value, $entry->rating->note,
+                    ];
+                }
+            }
+        }
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
+        $this->assertSame(5, $user->ratings()->count());
+        $this->assertSame(5, DB::table('ratings')->count());
+    }
+
     public function test_every_post_has_both_deliveries_with_only_the_second_latest_news_email_failed(): void
     {
         $this->seed(ShowcaseDataSeeder::class);
@@ -385,11 +438,11 @@ class ShowcaseDataSeederTest extends TestCase
     {
         $user = $this->showcaseUser();
 
-        return $user->posts()->orderBy('date')->orderBy('kind')->with('postItems', 'learningPosts')->get()
+        return $user->posts()->orderBy('date')->orderBy('kind')->with('postItems', 'learningPosts.rating')->get()
             ->map(fn (Post $post): array => [
                 $post->date->toDateString(), $post->kind->value, $post->status->value, $post->rendered,
                 $post->postItems->map(fn (PostItem $item): array => [$item->item_id, $item->title, $item->summary, $item->position])->all(),
-                $post->learningPosts->sortBy('kind')->map(fn ($entry): array => [$entry->kind->value, $entry->learning_topic_id, $entry->title, $entry->body, $entry->links])->values()->all(),
+                $post->learningPosts->sortBy('kind')->map(fn ($entry): array => [$entry->kind->value, $entry->learning_topic_id, $entry->title, $entry->body, $entry->links, $entry->quiz, $entry->rating === null ? null : [$entry->rating->user_id, $entry->rating->value->value, $entry->rating->reason?->value, $entry->rating->note]])->values()->all(),
             ])->all();
     }
 }

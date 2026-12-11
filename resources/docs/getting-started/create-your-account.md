@@ -16,6 +16,10 @@ If the email does not arrive, check your spam folder and use **Resend the email*
 
 If available, select **Continue with Google** or **Continue with GitHub** and approve sign-in with that provider. Pulse uses your verified provider email, so you can go straight to setting up your digest. If the email already belongs to a Pulse account, sign-in links to that account instead. See [Sign in with Google or GitHub](/docs/account/profile-and-appearance#sign-in-with-google-or-github) for details and how to set a password later.
 
+## Log in next time
+
+After a successful sign-in, your browser remembers the method you used: password, passkey, Google or GitHub. The login page shows a **Last used** badge on that method the next time you visit. The badge comes from a cookie that holds only the method name, never your email address; clearing your browser's cookies resets it.
+
 ## Set up your digest
 
 After verification, onboarding takes you through **Interests**, **Sources**, **About you**, **AI key** and **Delivery**. See [Your first digest](/docs/getting-started/your-first-digest) for what each step does.

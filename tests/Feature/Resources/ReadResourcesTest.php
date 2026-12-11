@@ -197,7 +197,7 @@ class ReadResourcesTest extends TestCase
         $entry->tags()->attach($tag);
         $entry = $entry->fresh($loadedPost ? ['post', 'topic', 'tags'] : ['topic', 'tags']);
         $data = $this->resolved(new LearningPostResource($entry));
-        $keys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'tags'];
+        $keys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'quiz', 'tags'];
         if ($loadedPost) {
             $keys[] = 'date';
             $this->assertSame('2026-10-29', $data['date']);
@@ -207,6 +207,7 @@ class ReadResourcesTest extends TestCase
         $this->assertSame('topic', $data['kind']);
         $this->assertSame($entry->title, $data['title']);
         $this->assertSame($body, $data['body']);
+        $this->assertNull($data['quiz']);
         $this->assertSame(Str::markdown($body, ['html_input' => 'strip', 'allow_unsafe_links' => false]), $data['body_html']);
         $this->assertStringNotContainsString('<script', $data['body_html']);
         $this->assertStringNotContainsString('<img', $data['body_html']);
@@ -221,6 +222,18 @@ class ReadResourcesTest extends TestCase
     public static function learningResourceStates(): array
     {
         return ['full' => [true, true, true], 'no topic or links' => [false, true, false], 'post not loaded' => [false, false, false]];
+    }
+
+    public function test_learning_post_exposes_its_stored_quiz(): void
+    {
+        $post = Post::factory()->create(['kind' => PostKind::Learning, 'date' => '2026-10-29']);
+        $quiz = [
+            ['question' => 'What makes retries safe?', 'options' => ['A unique constraint', 'A sleep', 'A cache'], 'answer' => 0],
+        ];
+        $entry = LearningPost::query()->create(['post_id' => $post->id, 'kind' => LearningKind::Tip, 'title' => 'Tip', 'body' => 'Body', 'links' => [], 'quiz' => $quiz]);
+        $data = $this->resolved(new LearningPostResource($entry));
+
+        $this->assertSame($quiz, $data['quiz']);
     }
 
     #[DataProvider('channelTargets')]
@@ -329,14 +342,16 @@ class ReadResourcesTest extends TestCase
         $settings = DigestSettings::factory()->create(['user_id' => $user->id, 'profile' => 'Fictional reader', 'timezone' => 'Europe/Paris', 'news_enabled' => true, 'learning_enabled' => false, 'max_items' => 7, 'onboarded_at' => '2026-10-29 12:00:00']);
         $data = $this->resolved(new DigestSettingsResource($settings));
 
-        $this->assertKeys(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items', 'onboarded_at', 'learning_available', 'paused', 'paused_until'], $data);
+        $this->assertKeys(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items', 'ai_chat', 'quizzes_enabled', 'onboarded_at', 'learning_available', 'paused', 'paused_until'], $data);
         $this->assertSame('Europe/Paris', $data['timezone']);
         $this->assertSame('Fictional reader', $data['profile']);
         $this->assertTrue($data['news_enabled']);
         $this->assertFalse($data['learning_enabled']);
+        $this->assertFalse($data['quizzes_enabled']);
         $this->assertSame(substr($settings->news_time, 0, 5), substr($data['news_time'], 0, 5));
         $this->assertSame(substr($settings->learning_time, 0, 5), substr($data['learning_time'], 0, 5));
         $this->assertSame(7, $data['max_items']);
+        $this->assertSame('chatgpt', $data['ai_chat']);
         $this->assertSame($available, $data['learning_available']);
         $this->assertFalse($data['paused']);
         $this->assertNull($data['paused_until']);
@@ -384,8 +399,9 @@ class ReadResourcesTest extends TestCase
         $this->assertKeys(['status', 'tip', 'topic'], $data['learning']);
         $this->assertSame('generated', $data['learning']['status']);
         $this->assertSame($tip->id, $data['learning']['tip']['id']);
+        $this->assertNull($data['learning']['tip']['quiz']);
         $this->assertNull($data['learning']['topic']);
-        $learningKeys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'tags'];
+        $learningKeys = ['id', 'kind', 'title', 'body', 'body_html', 'category', 'links', 'quiz', 'tags', 'rating'];
         if (array_key_exists('date', $data['learning']['tip'])) {
             $learningKeys[] = 'date';
             $this->assertSame('2026-10-29', $data['learning']['tip']['date']);

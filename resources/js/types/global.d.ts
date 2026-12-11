@@ -19,6 +19,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            aiChat: 'chatgpt' | 'claude' | 'perplexity' | 'copy';
             socialProviders: ('google' | 'github')[];
             [key: string]: unknown;
         };

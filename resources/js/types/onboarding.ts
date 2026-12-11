@@ -64,6 +64,8 @@ export type OnboardingProps = {
         learning_enabled: boolean;
         learning_time: string;
         max_items: number;
+        ai_chat: 'chatgpt' | 'claude' | 'perplexity' | 'copy';
+        quizzes_enabled: boolean;
         onboarded_at: string | null;
         learning_available: boolean;
     };

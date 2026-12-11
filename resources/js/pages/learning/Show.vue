@@ -2,9 +2,13 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronLeft, ExternalLink } from '@lucide/vue';
 import { useTemplateRef } from 'vue';
+import AskAiButton from '@/components/pulse/AskAiButton.vue';
+import QuizSection from '@/components/pulse/QuizSection.vue';
+import RatingButtons from '@/components/pulse/RatingButtons.vue';
 import TagChip from '@/components/pulse/TagChip.vue';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCodeCopy } from '@/composables/useCodeCopy';
+import { learningPrompt } from '@/lib/askAi';
 import { formatDate } from '@/lib/dates';
 import { index } from '@/routes/learning';
 import type { LearningShowProps } from '@/types';
@@ -69,6 +73,14 @@ useCodeCopy(body, () => props.entry.body_html);
                         :slug="tag.slug"
                         :name="tag.name"
                         :href="index.url({ query: { tag: tag.slug } })"
+                    />
+                </div>
+                <QuizSection v-if="entry.quiz?.length" :quiz="entry.quiz" />
+                <div class="flex items-center justify-between gap-2">
+                    <AskAiButton :parts="learningPrompt(entry)" />
+                    <RatingButtons
+                        :learning-post-id="entry.id"
+                        :rating="entry.rating ?? null"
                     />
                 </div>
             </CardContent>

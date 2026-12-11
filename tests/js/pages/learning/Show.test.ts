@@ -2,10 +2,11 @@ import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/vue';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import Show from '@/pages/learning/Show.vue';
+import type { LearningEntry } from '@/types/learning';
 import { learningPostProps } from '../../support/dayProps';
 import { page } from '../../support/inertia';
 
-function showProps(kind: 'tip' | 'topic' = 'tip') {
+function showProps(kind: 'tip' | 'topic' = 'tip'): { entry: LearningEntry } {
     return { entry: { ...learningPostProps(kind), date: '2026-10-28' } };
 }
 
@@ -81,10 +82,31 @@ describe('Learning Show', () => {
             ).toHaveAttribute('href', 'https://docs.example.test/plans');
             expect(screen.getByText('Programming')).toBeVisible();
             expect(
+                screen.getByRole('button', { name: 'Ask ChatGPT' }),
+            ).toBeVisible();
+            expect(
                 screen.queryByRole('button', { name: 'Read more' }),
             ).not.toBeInTheDocument();
         },
     );
+
+    it.each([
+        null,
+        [],
+        [
+            {
+                question: 'Question?',
+                options: ['One', 'Two', 'Three'],
+                answer: 0,
+            },
+        ],
+    ])('shows the quiz only when it has questions: %s', (quiz) => {
+        const props = showProps();
+        renderPage({ entry: { ...props.entry, quiz } });
+        const button = screen.queryByRole('button', { name: /Quiz yourself/ });
+        if (quiz?.length) expect(button).toBeVisible();
+        else expect(button).not.toBeInTheDocument();
+    });
 
     it('shows every suggested link in a new tab with noreferrer', () => {
         const props = showProps();

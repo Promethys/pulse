@@ -158,7 +158,7 @@ class SearchPageTest extends TestCase
                     'id' => $entry->id, 'kind' => 'topic', 'date' => '2026-10-28',
                     'title' => 'Compiler guide', 'body' => 'Inspect **compiler** output.',
                     'body_html' => "<p>Inspect <strong>compiler</strong> output.</p>\n",
-                    'category' => 'testing', 'links' => [],
+                    'category' => 'testing', 'links' => [], 'quiz' => null, 'rating' => null,
                     'tags' => [['id' => $tag->id, 'slug' => $tag->slug, 'name' => $tag->name]],
                 ]])
                 ->where('pagination', ['current_page' => 1, 'last_page' => 1, 'total' => 1, 'prev_url' => null, 'next_url' => null])

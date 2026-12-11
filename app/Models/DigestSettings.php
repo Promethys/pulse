@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AiChatTarget;
 use Carbon\CarbonImmutable;
 use Database\Factories\DigestSettingsFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $news_time
  * @property bool $learning_enabled
  * @property string $learning_time
+ * @property AiChatTarget $ai_chat
+ * @property bool $quizzes_enabled
  * @property int $max_items
  * @property CarbonImmutable|null $paused_at
  * @property CarbonImmutable|null $paused_until
@@ -28,13 +31,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
  */
-#[Fillable(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items'])]
+#[Fillable(['timezone', 'profile', 'news_enabled', 'news_time', 'learning_enabled', 'learning_time', 'max_items', 'ai_chat', 'quizzes_enabled'])]
 class DigestSettings extends Model
 {
     /** @use HasFactory<DigestSettingsFactory> */
     use HasFactory;
 
     protected $table = 'digest_settings';
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['ai_chat' => 'chatgpt'];
 
     /**
      * @return array<string, string>
@@ -44,7 +50,9 @@ class DigestSettings extends Model
         return [
             'news_enabled' => 'boolean',
             'learning_enabled' => 'boolean',
+            'quizzes_enabled' => 'boolean',
             'max_items' => 'integer',
+            'ai_chat' => AiChatTarget::class,
             'onboarded_at' => 'datetime',
             'paused_at' => 'datetime',
             'paused_until' => 'date',

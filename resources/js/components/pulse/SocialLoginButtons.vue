@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import LastUsedBadge from '@/components/pulse/LastUsedBadge.vue';
 import ProviderMark from '@/components/pulse/ProviderMark.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+
+defineProps<{
+    lastLoginMethod?: 'password' | 'passkey' | 'google' | 'github' | null;
+}>();
 
 const page = usePage();
 const providers = computed(() => page.props.socialProviders ?? []);
@@ -24,12 +29,13 @@ const providers = computed(() => page.props.socialProviders ?? []);
                 :key="provider"
                 as-child
                 variant="outline"
-                class="w-full"
+                class="relative w-full"
             >
                 <a :href="`/auth/${provider}/redirect`">
                     <ProviderMark :provider="provider" />
                     Continue with
                     {{ provider === 'google' ? 'Google' : 'GitHub' }}
+                    <LastUsedBadge v-if="lastLoginMethod === provider" />
                 </a>
             </Button>
         </div>

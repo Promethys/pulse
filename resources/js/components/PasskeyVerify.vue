@@ -5,6 +5,7 @@ import { usePasskeyVerify } from '@laravel/passkeys/vue';
 import { KeyRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import HelpTip from '@/components/pulse/HelpTip.vue';
+import LastUsedBadge from '@/components/pulse/LastUsedBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
@@ -17,6 +18,7 @@ type Props = {
     label?: string;
     loadingLabel?: string;
     separator?: string;
+    lastUsed?: boolean;
 };
 
 const props = defineProps<Props>();
@@ -51,7 +53,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Button
                 type="button"
                 variant="outline"
-                class="w-full focus-ring hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground dark:active:bg-accent"
+                class="relative w-full focus-ring hover:bg-accent hover:text-accent-foreground active:bg-accent active:text-accent-foreground dark:active:bg-accent"
                 @click="verify"
                 :disabled="isLoading"
             >
@@ -62,6 +64,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                         ? (props.loadingLabel ?? 'Authenticating...')
                         : (props.label ?? 'Sign in with a passkey')
                 }}
+                <LastUsedBadge v-if="props.lastUsed" />
             </Button>
 
             <div v-if="error" class="text-center">

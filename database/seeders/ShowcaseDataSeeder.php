@@ -79,12 +79,12 @@ class ShowcaseDataSeeder extends Seeder
     ];
 
     private const TIPS = [
-        ['Bound retries at the operation boundary', 'Use a retry budget as well as a per-request limit. A small `maxAttempts` keeps a partial outage from multiplying traffic.', "```php\n\$maxAttempts = 3;\nretry(\$maxAttempts, fn () => \$client->fetch(), 200);\n```", 'Retry transient failures only, and make writes idempotent before retrying them.'],
-        ['Keep database locks in a consistent order', 'Concurrent transactions should acquire shared rows in the same order. Sorting by `id` reduces avoidable deadlocks.', "```sql\nSELECT id FROM inventory\nWHERE id IN (12, 18) ORDER BY id FOR UPDATE;\n```", 'Keep the transaction short and handle a deadlock by retrying the whole transaction.'],
-        ['Measure queue age alongside queue length', 'A queue with ten slow jobs can be less healthy than one with a thousand quick jobs. Track `oldest_job_age` to see user impact.', "```text\nqueue_depth = 10\noldest_job_age_seconds = 420\n```", 'Alert on the delay your users experience and compare arrival rate with worker throughput.'],
-        ['Make cache keys describe their inputs', 'Include the schema version and scope in each key. A prefix such as `report:v2` makes incompatible cache entries easy to retire.', "```php\n\$key = sprintf('report:v2:%d:%s', \$tenantId, \$period);\n```", 'Add all inputs that affect the result, then choose an expiration that matches its freshness needs.'],
-        ['Use a stable cursor for changing datasets', 'Offset pagination can skip records when rows are inserted. A unique ordered `id` provides a predictable continuation point.', "```sql\nSELECT id, title FROM articles\nWHERE id > 120 ORDER BY id LIMIT 25;\n```", 'For composite ordering, include a unique tie-breaker in both the cursor and the query.'],
-        ['Pass time into domain decisions', 'A decision that accepts `now` can be tested at exact boundaries without waiting for the system clock.', "```php\n\$due = \$schedule->isDue(\$clock->now());\n```", 'Test the instant before a cutoff, the cutoff itself and a daylight-saving transition.'],
+        ['Bound retries at the operation boundary', 'Use a retry budget as well as a per-request limit. A small `maxAttempts` keeps a partial outage from multiplying traffic.', "```php\n\$maxAttempts = 3;\nretry(\$maxAttempts, fn () => \$client->fetch(), 200);\n```", 'Retry transient failures only, and make writes idempotent before retrying them.', ['question' => 'Where should a flaky HTTP call\'s retry budget apply?', 'options' => ['Inside every low-level call', 'At the operation boundary for the whole request', 'In middleware that retries everything', 'Retries should be unlimited'], 'answer' => 1]],
+        ['Keep database locks in a consistent order', 'Concurrent transactions should acquire shared rows in the same order. Sorting by `id` reduces avoidable deadlocks.', "```sql\nSELECT id FROM inventory\nWHERE id IN (12, 18) ORDER BY id FOR UPDATE;\n```", 'Keep the transaction short and handle a deadlock by retrying the whole transaction.', ['question' => 'How can concurrent transactions reduce avoidable deadlocks?', 'options' => ['Lock shared rows in a consistent order', 'Hold locks for as long as possible', 'Acquire rows in a random order'], 'answer' => 0]],
+        ['Measure queue age alongside queue length', 'A queue with ten slow jobs can be less healthy than one with a thousand quick jobs. Track `oldest_job_age` to see user impact.', "```text\nqueue_depth = 10\noldest_job_age_seconds = 420\n```", 'Alert on the delay your users experience and compare arrival rate with worker throughput.', ['question' => 'What does the age of the oldest queued job help reveal?', 'options' => ['The number of workers deployed', 'The size of each job payload', 'The delay users experience', 'The total number of completed jobs'], 'answer' => 2]],
+        ['Make cache keys describe their inputs', 'Include the schema version and scope in each key. A prefix such as `report:v2` makes incompatible cache entries easy to retire.', "```php\n\$key = sprintf('report:v2:%d:%s', \$tenantId, \$period);\n```", 'Add all inputs that affect the result, then choose an expiration that matches its freshness needs.', ['question' => 'What should a cache key include?', 'options' => ['Only the current date', 'A random value on each request', 'Only the name of the report', 'The version, scope and inputs affecting the result'], 'answer' => 3]],
+        ['Use a stable cursor for changing datasets', 'Offset pagination can skip records when rows are inserted. A unique ordered `id` provides a predictable continuation point.', "```sql\nSELECT id, title FROM articles\nWHERE id > 120 ORDER BY id LIMIT 25;\n```", 'For composite ordering, include a unique tie-breaker in both the cursor and the query.', ['question' => 'What makes a cursor reliable for composite ordering?', 'options' => ['A unique tie-breaker in the cursor and query', 'An arbitrary offset into the results', 'A random ordering on each page'], 'answer' => 0]],
+        ['Pass time into domain decisions', 'A decision that accepts `now` can be tested at exact boundaries without waiting for the system clock.', "```php\n\$due = \$schedule->isDue(\$clock->now());\n```", 'Test the instant before a cutoff, the cutoff itself and a daylight-saving transition.', ['question' => 'Why pass the current time into a domain decision?', 'options' => ['It removes the need to test cutoffs', 'It lets tests exercise exact time boundaries', 'It makes daylight-saving transitions impossible'], 'answer' => 1]],
     ];
 
     public function run(): void
@@ -119,6 +119,8 @@ class ShowcaseDataSeeder extends Seeder
                 'learning_time' => '09:30',
                 'news_enabled' => true,
                 'learning_enabled' => true,
+                'quizzes_enabled' => true,
+                'ai_chat' => 'chatgpt',
                 'max_items' => 12,
             ]);
             $settings->forceFill(['onboarded_at' => now()])->save();
@@ -288,13 +290,14 @@ class ShowcaseDataSeeder extends Seeder
 
     private function seedLearning(Post $post, int $offset): void
     {
-        [$title, $intro, $code, $practice] = self::TIPS[$offset % count(self::TIPS)];
+        [$title, $intro, $code, $practice, $quiz] = self::TIPS[$offset % count(self::TIPS)];
         $tipBody = $intro."\n\n".$code."\n\n**In practice:** ".$practice;
         $tip = $post->learningPosts()->create([
             'kind' => LearningKind::Tip,
             'title' => $title,
             'body' => $tipBody,
             'links' => [],
+            'quiz' => $offset % 5 === 4 ? null : [$quiz],
         ]);
         $tip->tags()->sync(Tag::query()->where('slug', 'engineering')->pluck('id'));
 
@@ -311,8 +314,25 @@ class ShowcaseDataSeeder extends Seeder
             'learning_topic_id' => $topic->id,
             'title' => $topic->title,
             'body' => $body,
+            'quiz' => $offset === 0 ? [$this->topicQuiz($topic)] : null,
             'links' => [['title' => 'Showcase study notes', 'url' => 'https://example.com/showcase/learning/'.Str::slug($topic->title)]],
         ]);
+        $ratings = match ($offset) {
+            1 => [[$tip, 'up', 'right_level', null], [$entry, 'down', 'too_basic', null]],
+            2 => [[$tip, 'down', 'other', 'The snippet skips the error path, which is where this usually goes wrong.']],
+            3 => [[$entry, 'up', 'learned_something', null]],
+            4 => [[$tip, 'up', null, null]],
+            default => [],
+        };
+        foreach ($ratings as [$learningPost, $value, $reason, $note]) {
+            $post->user->ratings()->create([
+                'learning_post_id' => $learningPost->id,
+                'value' => $value,
+                'reason' => $reason,
+                'note' => $note,
+            ]);
+        }
+
         $tag = match ($topic->category) {
             'ai-engineering' => 'ai',
             'php-internals' => 'php',
@@ -348,6 +368,25 @@ class ShowcaseDataSeeder extends Seeder
         };
 
         return "{$intro}\n\n{$code}\n\n**In practice:** {$practice}";
+    }
+
+    /** @return array{question: string, options: list<string>, answer: int} */
+    private function topicQuiz(LearningTopic $topic): array
+    {
+        [$question, $correct, $wrong] = match ($topic->category) {
+            'databases' => ['What should guide a database design change?', 'A representative query plan and realistic data', 'Read latency alone'],
+            'distributed-systems' => ['How can retries be recognized across services?', 'Give each operation a stable identifier', 'Discard completed operation records'],
+            'testing' => ['How can a test check a behavior reliably?', 'Control time and external I/O', 'Depend on live external services'],
+            'performance' => ['How should you evaluate a performance change?', 'Repeat measurements on a representative workload', 'Optimize an average without profiling'],
+            'security' => ['How should input cross a security boundary?', 'Map validated values to a narrow operation', 'Pass the entire payload to privileged code'],
+            'php-internals' => ['How should you compare runtime implementations?', 'Measure the same workload and inputs', 'Compare versions with different inputs'],
+            'laravel-internals' => ['How can framework dependencies remain clear?', 'Resolve an interface at the application boundary', 'Hide dependencies inside domain operations'],
+            'devops' => ['What should a readiness signal reflect?', 'Dependencies required to serve requests', 'Only whether the process has started'],
+            'ai-engineering' => ['How should an application handle model output?', 'Validate it against a contract and evaluate quality', 'Trust every output without validation'],
+            default => ['How should a design boundary support callers?', 'Expose a small interface with dependable behavior', 'Expose every adapter detail to domain rules'],
+        };
+
+        return ['question' => $question, 'options' => [$wrong, $correct, 'Skip verification and assume the result is correct'], 'answer' => 1];
     }
 
     private function seedDeliveries(Post $post, int $offset): void

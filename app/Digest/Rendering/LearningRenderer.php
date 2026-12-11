@@ -31,10 +31,35 @@ final class LearningRenderer
             ...$topic->tags->pluck('slug')->all(),
         ]));
 
+        $blocks = [$tipBlock, $topicBlock];
+        $questions = [...($tip->quiz ?? []), ...($topic->quiz ?? [])];
+        if ($questions !== []) {
+            $blocks[] = $this->quizBlock($questions);
+        }
+
         return new RenderedPost(
             '🧠 Tip & topic — '.$date->format('D j M'),
-            $this->splitter->split([$tipBlock, $topicBlock]),
+            $this->splitter->split($blocks),
             array_slice(array_map(strval(...), $tags), 0, self::MAX_FORUM_TAGS),
         );
+    }
+
+    /**
+     * @param  list<array{question: string, options: list<string>, answer: int}>  $questions
+     */
+    private function quizBlock(array $questions): string
+    {
+        $rendered = [];
+
+        foreach ($questions as $question) {
+            $lines = ['**'.DiscordText::escape($question['question']).'**'];
+            foreach ($question['options'] as $index => $option) {
+                $lines[] = chr(65 + $index).'. '.DiscordText::escape($option);
+            }
+            $lines[] = 'Answer: ||'.chr(65 + $question['answer']).'||';
+            $rendered[] = implode("\n", $lines);
+        }
+
+        return '## ❓ Quiz'."\n".implode("\n\n", $rendered);
     }
 }

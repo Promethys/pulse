@@ -3,6 +3,7 @@ import { Form, Head, usePage } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
+import LastUsedBadge from '@/components/pulse/LastUsedBadge.vue';
 import SocialLoginButtons from '@/components/pulse/SocialLoginButtons.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,6 +24,7 @@ defineProps<{
     status?: string;
     canRegister: boolean;
     canResetPassword: boolean;
+    lastLoginMethod?: 'password' | 'passkey' | 'google' | 'github' | null;
 }>();
 </script>
 
@@ -41,7 +43,7 @@ defineProps<{
             {{ status }}
         </div>
 
-        <PasskeyVerify />
+        <PasskeyVerify :last-used="lastLoginMethod === 'passkey'" />
 
         <Form
             v-bind="store.form()"
@@ -99,18 +101,19 @@ defineProps<{
 
                 <Button
                     type="submit"
-                    class="w-full focus-ring"
+                    class="relative w-full focus-ring"
                     :tabindex="4"
                     :disabled="processing"
                     data-test="login-button"
                 >
                     <Spinner v-if="processing" />
                     Log in
+                    <LastUsedBadge v-if="lastLoginMethod === 'password'" />
                 </Button>
             </div>
         </Form>
 
-        <SocialLoginButtons />
+        <SocialLoginButtons :last-login-method="lastLoginMethod" />
 
         <template v-if="canRegister" #footer>
             No account?

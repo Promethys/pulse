@@ -11,8 +11,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
+ * @property-read Rating|null $rating
  * @property int $id
  * @property int $post_id
  * @property LearningKind $kind
@@ -20,10 +22,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $title
  * @property string $body
  * @property list<array{title: string, url: string}> $links
+ * @property list<array{question: string, options: list<string>, answer: int}>|null $quiz
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['post_id', 'kind', 'learning_topic_id', 'title', 'body', 'links'])]
+#[Fillable(['post_id', 'kind', 'learning_topic_id', 'title', 'body', 'links', 'quiz'])]
 #[Hidden(['search'])]
 class LearningPost extends Model
 {
@@ -35,6 +38,7 @@ class LearningPost extends Model
         return [
             'kind' => LearningKind::class,
             'links' => 'array',
+            'quiz' => 'array',
         ];
     }
 
@@ -52,6 +56,12 @@ class LearningPost extends Model
     public function topic(): BelongsTo
     {
         return $this->belongsTo(LearningTopic::class, 'learning_topic_id');
+    }
+
+    /** @return HasOne<Rating, $this> */
+    public function rating(): HasOne
+    {
+        return $this->hasOne(Rating::class);
     }
 
     /**

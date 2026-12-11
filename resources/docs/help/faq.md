@@ -16,6 +16,10 @@ Pulse checks every 15 minutes and then prepares due posts. Delivery can take lon
 
 The limit is a maximum. Pulse selects from available candidates, and a completed post can have no stories. **Quiet night** is an empty news result, not a scheduled day off.
 
+## Can you discuss a tip or news item with an AI chat?
+
+Yes. The **Ask AI** button on news items, tips and topics opens the AI chat chosen under **AI chat** in **Settings → Digest** with a ready prompt about the item, or copies the prompt. It runs in your browser, needs no AI key, and Pulse's server sends nothing. See [Learning](/docs/reading/learning).
+
 ## Why is Learning unavailable?
 
 Choose an interest marked **Includes learning**, then enable Learning in **Settings → Digest**. See [Tips and topics](/docs/your-digest/tips-and-topics).

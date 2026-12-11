@@ -17,6 +17,9 @@ describe('TopicCard', () => {
         );
         expect(screen.getByText('Programming')).toBeVisible();
         expect(
+            screen.getByRole('button', { name: 'Ask ChatGPT' }),
+        ).toBeVisible();
+        expect(
             screen.queryByRole('button', { name: 'Read more' }),
         ).not.toBeInTheDocument();
     });
@@ -33,6 +36,24 @@ describe('TopicCard', () => {
         expect(link).toHaveAttribute('href', 'https://docs.example.test/plans');
         expect(link.closest('.pulse-prose')).toBeInTheDocument();
         expect(link.closest('.pulse-prose')).toHaveClass('line-clamp-6');
+    });
+
+    it.each([
+        null,
+        [],
+        [
+            {
+                question: 'Question?',
+                options: ['One', 'Two', 'Three'],
+                answer: 0,
+            },
+        ],
+    ])('shows the quiz only when it has questions: %s', (quiz) => {
+        const topic = { ...learningPostProps('topic'), quiz };
+        render(TopicCard, { props: { topic } });
+        const button = screen.queryByRole('button', { name: /Quiz yourself/ });
+        if (quiz?.length) expect(button).toBeVisible();
+        else expect(button).not.toBeInTheDocument();
     });
 
     it('accepts no tags without inventing a chip', () => {

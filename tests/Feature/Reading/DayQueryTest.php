@@ -108,7 +108,7 @@ class DayQueryTest extends TestCase
             if ($present) {
                 $entry = LearningPost::query()->create(['post_id' => $post->id, 'kind' => $kind, 'learning_topic_id' => LearningTopic::factory()->create()->id, 'title' => $kind, 'body' => 'Body', 'links' => []]);
                 $entry->tags()->attach(Tag::factory()->create());
-                $expected[$kind] = $entry->fresh(['topic', 'tags']);
+                $expected[$kind] = $entry->fresh(['topic', 'tags', 'rating']);
             }
         }
         $other = Post::factory()->create(['date' => '2026-10-20', 'kind' => PostKind::Learning]);

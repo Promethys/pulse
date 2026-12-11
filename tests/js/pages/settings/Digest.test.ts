@@ -19,6 +19,7 @@ function digestProps() {
         ...props,
         settings: {
             ...props.settings,
+            ai_chat: 'chatgpt' as const,
             paused: false,
             paused_until: null as string | null,
         },
@@ -55,7 +56,42 @@ describe('Digest settings', () => {
                 learning_enabled: true,
                 learning_time: '09:30',
                 max_items: 20,
+                ai_chat: 'chatgpt',
+                quizzes_enabled: false,
             },
+            expect.any(Object),
+        );
+    });
+
+    it('saves the quiz setting and disables it when learning is off', async () => {
+        const view = renderPage();
+        const quizzes = screen.getByRole('switch', { name: 'Quizzes' });
+        await view.user.click(quizzes);
+        await view.user.click(screen.getByRole('button', { name: /^Save$/ }));
+        expect(view.put).toHaveBeenCalledWith(
+            '/settings/digest',
+            expect.objectContaining({ quizzes_enabled: true }),
+            expect.any(Object),
+        );
+        await view.user.click(screen.getByRole('switch', { name: 'Learning' }));
+        expect(quizzes).toBeDisabled();
+    });
+
+    it('shows a quiz validation error and disables quizzes when learning is unavailable', () => {
+        const props = digestProps();
+        props.settings.learning_available = false;
+        renderPage(props, { quizzes_enabled: 'Invalid quiz setting.' });
+        expect(screen.getByRole('switch', { name: 'Quizzes' })).toBeDisabled();
+        expect(screen.getByText('Invalid quiz setting.')).toBeVisible();
+    });
+
+    it('saves the chosen AI chat', async () => {
+        const view = renderPage();
+        await view.user.click(screen.getByRole('radio', { name: /Claude/ }));
+        await view.user.click(screen.getByRole('button', { name: /^Save$/ }));
+        expect(view.put).toHaveBeenCalledWith(
+            '/settings/digest',
+            expect.objectContaining({ ai_chat: 'claude' }),
             expect.any(Object),
         );
     });
@@ -351,7 +387,9 @@ describe('Pause digests', () => {
                 'dark:bg-primary/10',
             );
             expect(status.parentElement).toContainElement(resume);
-            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole('radio', { name: 'Until a date' }),
+            ).not.toBeInTheDocument();
             expect(
                 screen.queryByRole('button', { name: 'Pause digests' }),
             ).not.toBeInTheDocument();

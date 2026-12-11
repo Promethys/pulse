@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\DigestSettingsValidationRules;
+use App\Enums\AiChatTarget;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 final class UpdateDigestSettingsRequest extends FormRequest
 {
     use DigestSettingsValidationRules;
 
-    /** @return array<string, array<int, string>> */
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return $this->digestSettingsRules();
+        return [...$this->digestSettingsRules(), 'ai_chat' => ['sometimes', Rule::enum(AiChatTarget::class)], 'quizzes_enabled' => ['sometimes', 'boolean']];
     }
 
     /** @return list<callable> */

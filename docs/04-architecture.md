@@ -9,7 +9,7 @@ Pulse is a Laravel 13 app with a Vue 3, Inertia 3 and Tailwind CSS 4 web app for
 | `app/Digest/Sources/` | Fetching: one fetcher per source type, the shared email parser, the IMAP client, URL normalization, the collector |
 | `app/Digest/Ai/` | The instance provider chain and per-user `AiChainResolver` |
 | `app/Digest/News/` | Per-user candidate query, selection and news pipeline |
-| `app/Digest/Learning/` | Per-user topic rotation, writing, link checks and learning pipeline |
+| `app/Digest/Learning/` | Per-user topic rotation, writing, quiz sanitizing, link checks and the learning pipeline |
 | `app/Digest/Rendering/` | Markdown rendering and message splitting |
 | `app/Digest/Delivery/` | Per-destination delivery drivers and `PostDeliverer` |
 | `app/Digest/Discord/` | Bot API client and forum tag matching |
@@ -57,11 +57,15 @@ Pulse is a Laravel 13 app with a Vue 3, Inertia 3 and Tailwind CSS 4 web app for
 
 Settings use the onboarding gate. Profile viewing and updating require authentication; the other settings routes also require verified email. Security requires password confirmation only for accounts with a password; the `password.confirm` alias points to `RequirePasswordIfPresent`, so Fortify's two-factor and passkey management routes follow the same rule. Provider-created accounts have a nullable password and expose a boolean `has_password` attribute. Security also manages Google and GitHub connections. Linking from settings requires a verified email and, for accounts with a password, a recent password confirmation, and binds the OAuth callback to the authenticated reader and provider through the session. Disconnecting requires the same conditional password confirmation, locks the reader row and requires a password or another enabled provider link to remain. Fortify provides registration, login, email verification, password reset and two-factor authentication, with `/dashboard` as its home path. The email verification page displays a muted notice about the instance's limited daily email quota and manual verification when the link does not arrive.
 
+`RememberLoginMethod` listens to `Login` events and queues the `last_login_method` cookie for one year, holding only the method name (`password`, `passkey`, `google` or `github`), never an email. It maps the login route to the method; a provider sign-in facing a two-factor challenge stores its method in the session, so completing the challenge still records the provider (password otherwise, and an abandoned challenge never leaks into a later password login). Remember-me restorations are skipped, so an auto-signed-in session never changes the badge. `FortifyServiceProvider` shares the cookie value as `lastLoginMethod` with the login view, which shows a `LastUsedBadge` on that method.
+
 App logos return to the public landing page; signed-in visitors use **Open Pulse** on the public site to reach `/dashboard`. The desktop sidebar links Today, Archive, Search, Learning and Sources; the user menu opens Settings. Mobile uses bottom tabs with Settings, whose index also links to Sources. `resources/js/lib/navigation.ts` defines navigation and active states; `settingsSections.ts` defines the settings tabs. The app supports light, dark and system appearance through `useAppearance`. Calendar popovers use reka-ui and `@internationalized/date`; digest dates remain `Y-m-d` values without browser timezone shifts.
 
 Onboarding saves Interests, Sources, About you and AI key on Continue. At least one live interest is required, draft interests are disabled, and About you and AI key can be skipped. The final step offers optional email delivery alongside in-app delivery and sets `onboarded_at`. Completing onboarding also dispatches a unique `CollectSources` job for the account, so the Today headline preview has content within minutes. Completing onboarding without an AI key is allowed; the scheduler still requires personal keys or instance AI access.
 
 Today reads the account's local date and falls back to the latest saved day only when today has no post at all. It shows a banner while today's news is being prepared, a resume banner while the account's digests are paused, a note when it falls back to an older day, and a checklist for interests, enabled subscriptions, AI access and an external destination. With no saved day at all, the empty state adds the headline preview and, for eligible accounts, the **Generate my first digest now** action (both below). Day views distinguish pending, failed and quiet news, show available learning cards, and navigate between saved dates. On Today, the banner replaces the pending news line. Learning cards link to full entries; their tags filter Learning, while news tags open the news tag page.
+
+Learning cards and learning detail pages carry `RatingButtons`, a `QuizSection` and an `AskAiButton`; news rows show a compact `AskAiButton`. `HandleInertiaRequests` shares `aiChat` (the account's `ai_chat` setting, default `chatgpt`) with every page, so the button opens the chat the reader chose. The prompt is built in the browser by `resources/js/lib/askAi.ts`: title, link, a plain-text excerpt and an instruction. The chat URL is kept under 2,000 characters by shortening the excerpt (and, if needed, the sources and instruction); the copy target always copies the full prompt. No Pulse server is involved.
 
 Archive, Search, Tag and Learning redirect pages beyond the last page to the last valid page. Search and Learning preserve their query filters in pagination links. A known tag without personal news renders an empty page; an unknown slug returns 404. Tag activity uses twelve consecutive seven-day windows ending on the account's local today, oldest first.
 
@@ -78,6 +82,8 @@ Every query in `app/Reading/` takes the account explicitly and scopes personal r
 Controllers resolve `app/Http/Resources/` to plain arrays for Inertia props. Resources allowlist fields, format digest dates as `Y-m-d` and timestamps as ISO 8601, and serialize enum values. AI keys expose a suffix, sources expose `has_key`, and delivery destinations expose only their allowed target fields with a masked webhook suffix. Encrypted credentials and settings are never returned wholesale. Policies authorize model actions; custom source edits/deletes, AI key actions and delivery changes require ownership. In-app destination changes are explicitly rejected by the delivery request/controller.
 
 `LearningPostResource` converts stored Markdown to `body_html` on the server, strips raw HTML and rejects unsafe links. `phiki/phiki` highlights fenced code through its CommonMark extension with GitHub light and dark themes. Vue renders that HTML in the shared `.pulse-prose` style; list cards can expand their body and detail pages show it in full.
+
+The resource also exposes the stored `quiz` and the reader's own `rating` (value, reason and note); `DayQuery`, `LearningQuery` and `SearchQuery` eager-load the rating constrained to the account, so ratings stay private. `PUT /learning/{learningPost}/rating` (`learning.rating.update`) and `DELETE /learning/{learningPost}/rating` (`learning.rating.destroy`) save and remove a rating through `LearningRatingController` and `RateLearningPostRequest` (reason must match the value's reason list, notes up to 500 characters), behind the onboarding gate and the `ratings` limiter: 60 requests per minute per account. One `ratings` row exists per account and learning post; clicking the active thumb deletes it.
 
 ### Search
 
@@ -99,7 +105,7 @@ With debug disabled, browser errors 403, 404, 419, 429, 500 and 503 render the I
 
 ## Accounts
 
-Registration creates a `digest_settings` row and an enabled `in_app` delivery channel for both news and learning in one transaction. Settings hold the timezone (default `UTC`), profile, news and learning toggles and times (default `09:00` and `09:30`), `max_items` (default 20) and nullable `onboarded_at`. Validation rules accept times in 15-minute steps and `max_items` from 1 to 20.
+Registration creates a `digest_settings` row and an enabled `in_app` delivery channel for both news and learning in one transaction. Settings hold the timezone (default `UTC`), profile, news and learning toggles and times (default `09:00` and `09:30`), `max_items` (default 20), `ai_chat` (default `chatgpt`; the Ask AI target), `quizzes_enabled` (default false) and nullable `onboarded_at`. Validation rules accept times in 15-minute steps and `max_items` from 1 to 20.
 
 The digest page's **Pause digests** card pauses both digests for the whole account: `PUT /settings/digest/pause` (`digest.pause`) stores `paused_at` and an inclusive `paused_until` date (`Y-m-d`, today to 365 days ahead, or null to pause until resumed), and `DELETE /settings/digest/pause` (`digest.resume`) clears both. `DigestSettings::isPausedOn()` decides whether a local date is paused. `DigestSettingsResource` exposes `paused` and `paused_until`, and Today receives a `pause` prop while paused.
 
@@ -206,10 +212,10 @@ docker compose exec app php artisan digest:news --user=<email> --force
 `LearningPipeline::runFor($user, $date)` requires an interest with `has_learning = true`. It generates a learning post for that user and date, reuses saved rendering on retries and delivers through `PostDeliverer`.
 
 1. **Topic**: `TopicPicker::nextFor` reuses today's `learning_topic_usages` record, else picks a never-used topic or the least recently used one for this user, avoiding their previous category when another is available. When generation reaches its final failed attempt, today's usage is deleted so the topic can return another day. Topics are seeded by `LearningTopicTableSeeder` (66 topics in 11 categories; idempotent).
-2. **Writing**: `LearningWriter` receives the user's profile, existing tags and only that user's last 60 tip titles. It uses their AI chain and requests intermediate-to-advanced material. The topic's `stack_angle` applies the explanation to the stack in the reader's profile; it is empty when no stack applies. AI failure fails generation for a later retry, with no fallback text.
+2. **Writing**: `LearningWriter` receives the user's profile, existing tags, only that user's last 60 tip titles, and their ratings from the last 60 days (up to 30, newest first) as feedback lines (liked or disliked, with reason or note) that steer the level and subjects without being mentioned in the output. When `quizzes_enabled` is on, the same call requests one or two multiple-choice questions per entry. It uses their AI chain and requests intermediate-to-advanced material. The topic's `stack_angle` applies the explanation to the stack in the reader's profile; it is empty when no stack applies. AI failure fails generation for a later retry, with no fallback text.
 3. **Links**: each suggested link is checked (`HEAD`, or `GET` when `HEAD` is refused); failed links are dropped and at most two are kept. Only public addresses are requested, with every redirect (up to three) checked before following it.
-4. **Storing**: two tagged `learning_posts` rows hold the tip and topic. A nonempty stack angle is appended to the topic body as `**In practice:**`.
-5. **Rendering**: `LearningRenderer` uses title `🧠 Tip & topic — Fri 16 Oct`, a `## 💡` tip section and a `## 📚` topic section with suggested reading. Titles are escaped; bodies remain Markdown. At most five forum tags are requested.
+4. **Storing**: two tagged `learning_posts` rows hold the tip and topic, with the optional quiz JSON. `QuizSanitizer` drops anything malformed (length caps, 3 or 4 unique options, a valid answer index, at most two questions), so an invalid quiz never fails the digest. A nonempty stack angle is appended to the topic body as `**In practice:**`.
+5. **Rendering**: `LearningRenderer` uses title `🧠 Tip & topic — Fri 16 Oct`, a `## 💡` tip section and a `## 📚` topic section with suggested reading, then a `## ❓ Quiz` block when questions exist, with each answer behind a Discord spoiler (`||A||`). Titles and quiz text are escaped; bodies remain Markdown. At most five forum tags are requested. `PostMail` strips the spoiler markers for email, so each answer shows under its question.
 
 ### `digest:learning`
 
@@ -251,7 +257,7 @@ The empty Today page offers **Generate my first digest now**. `POST /digest/run`
 | Table | Holds |
 |---|---|
 | `users` | Accounts, with hidden administrator and instance AI flags |
-| `digest_settings` | One settings row per user: timezone, profile, toggles, times, max items, pause window and onboarding time |
+| `digest_settings` | One settings row per user: timezone, profile, toggles, times, max items, AI chat, quizzes switch, pause window and onboarding time |
 | `interests` | Interest catalog: category, icon, position, learning availability and draft/live status |
 | `interest_user` | Each user's chosen interests |
 | `sources` | Catalog or custom source definition, default flag, site URL, encrypted credentials and fetch state |
@@ -264,8 +270,9 @@ The empty Today page offers **Generate my first digest now**. `POST /digest/run`
 | `post_items` | Per-post copies of selected item titles, summaries and positions, with a generated search vector |
 | `post_item_tag` | Tags attached to personal selections |
 | `learning_topics` | The rotating list of software-engineering topics |
-| `learning_posts` | The tip and the topic of a learning post (bodies in Markdown), with a generated search vector |
+| `learning_posts` | The tip and the topic of a learning post (bodies in Markdown), with an optional quiz and a generated search vector |
 | `learning_post_tag` | Tags attached to tips and topics |
+| `ratings` | One rating per user and learning post: value (up/down), optional reason and note (up to 500 characters) |
 | `learning_topic_usages` | Per-user topic history, unique by user and day |
 | `delivery_channels` | Per-user destinations, accepted kinds, enabled flag, encrypted settings and verification time |
 | `deliveries` | Delivery status and retry progress, unique by post and channel |

@@ -10,6 +10,7 @@ use App\Http\Controllers\Discord\DiscordInstallController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\InterestProposalController;
 use App\Http\Controllers\LearningController;
+use App\Http\Controllers\LearningRatingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SourcesController;
@@ -57,6 +58,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('archive', ArchiveController::class)->middleware('onboarded')->name('archive.index');
     Route::get('search', SearchController::class)->middleware('onboarded')->name('search.index');
     Route::get('learning', [LearningController::class, 'index'])->middleware('onboarded')->name('learning.index');
+    Route::put('learning/{learningPost}/rating', [LearningRatingController::class, 'update'])->middleware(['onboarded', 'throttle:ratings'])->name('learning.rating.update');
+    Route::delete('learning/{learningPost}/rating', [LearningRatingController::class, 'destroy'])->middleware(['onboarded', 'throttle:ratings'])->name('learning.rating.destroy');
     Route::get('learning/{id}', [LearningController::class, 'show'])->whereNumber('id')->middleware('onboarded')->name('learning.show');
     Route::get('tags/{tag:slug}', TagController::class)->middleware('onboarded')->name('tags.show');
 

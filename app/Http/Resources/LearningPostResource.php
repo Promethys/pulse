@@ -30,6 +30,8 @@ final class LearningPostResource extends JsonResource
             ]),
             'category' => $this->topic?->category,
             'links' => $this->links ?? [],
+            'quiz' => $this->quiz,
+            'rating' => $this->whenLoaded('rating', fn () => $this->rating ? ['value' => $this->rating->value->value, 'reason' => $this->rating->reason?->value, 'note' => $this->rating->note] : null),
             'tags' => $this->whenLoaded('tags', fn () => TagResource::collection($this->tags)->resolve($request)),
         ];
     }

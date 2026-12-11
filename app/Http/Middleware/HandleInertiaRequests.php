@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'aiChat' => fn () => $request->user()?->digestSettings()->value('ai_chat') ?? 'chatgpt',
             'socialProviders' => app(SocialProviders::class)->enabled(),
             'canRegister' => Features::enabled(Features::registration()),
             'supportEmail' => config('app.support_email'),

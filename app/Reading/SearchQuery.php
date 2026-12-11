@@ -35,7 +35,7 @@ final class SearchQuery
      */
     public function learning(User $user, SearchFilters $filters, int $perPage = 30): LengthAwarePaginator
     {
-        return $this->learningQuery($user, $filters)->with(['post', 'topic', 'tags'])
+        return $this->learningQuery($user, $filters)->with(['post', 'topic', 'tags', 'rating' => fn ($query) => $query->where('user_id', $user->id)])
             ->orderByDesc(Post::query()->select('date')->whereColumn('posts.id', 'learning_posts.post_id'))
             ->orderBy('kind')->paginate($perPage);
     }

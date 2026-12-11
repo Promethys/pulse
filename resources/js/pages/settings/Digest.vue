@@ -41,6 +41,8 @@ const form = ref({
         props.settings.learning_enabled && props.settings.learning_available,
     learning_time: props.settings.learning_time,
     max_items: props.settings.max_items,
+    ai_chat: props.settings.ai_chat,
+    quizzes_enabled: props.settings.quizzes_enabled,
 });
 const processing = ref(false);
 const pauseProcessing = ref(false);
@@ -94,6 +96,29 @@ const schedules = [
         kind: 'learning',
         label: 'Learning',
         description: 'One tip and one deeper topic a day',
+    },
+] as const;
+const aiChats = [
+    {
+        value: 'chatgpt',
+        label: 'ChatGPT',
+        description: 'Opens ChatGPT with the prompt ready to send.',
+    },
+    {
+        value: 'claude',
+        label: 'Claude',
+        description:
+            'Opens Claude with the prompt ready to send. Claude shows a caution notice for prompts from links.',
+    },
+    {
+        value: 'perplexity',
+        label: 'Perplexity',
+        description: 'Opens Perplexity and sends the prompt right away.',
+    },
+    {
+        value: 'copy',
+        label: 'Copy only',
+        description: 'Copies the prompt so you can paste it into any chat.',
     },
 ] as const;
 function save() {
@@ -226,6 +251,28 @@ function save() {
                     <InputError :message="errors[`${schedule.kind}_time`]" />
                     <InputError :message="errors[`${schedule.kind}_enabled`]" />
                 </div>
+                <div class="space-y-1.5">
+                    <div
+                        class="flex items-center gap-3 rounded-xl border border-border p-3"
+                    >
+                        <div class="flex-1">
+                            <Label for="quizzes">Quizzes</Label>
+                            <p class="text-xs text-muted-foreground">
+                                Add one or two multiple-choice questions to each
+                                tip and topic, on the web and in Discord.
+                            </p>
+                        </div>
+                        <Switch
+                            id="quizzes"
+                            v-model="form.quizzes_enabled"
+                            :disabled="
+                                !form.learning_enabled ||
+                                !settings.learning_available
+                            "
+                        />
+                    </div>
+                    <InputError :message="errors.quizzes_enabled" />
+                </div>
                 <div class="space-y-3">
                     <div class="flex justify-between">
                         <Label>Max items per day</Label
@@ -251,6 +298,34 @@ function save() {
                     />
                     <InputError :message="errors.max_items" />
                 </div>
+                <fieldset class="space-y-3">
+                    <legend class="text-sm font-medium">AI chat</legend>
+                    <p class="text-sm text-muted-foreground">
+                        The Ask AI button on tips, topics and news opens this
+                        chat with a ready prompt about the item.
+                    </p>
+                    <RadioGroup v-model="form.ai_chat" class="gap-3">
+                        <div
+                            v-for="option in aiChats"
+                            :key="option.value"
+                            class="flex items-start gap-2"
+                        >
+                            <RadioGroupItem
+                                :id="`ai-chat-${option.value}`"
+                                :value="option.value"
+                            />
+                            <div class="space-y-1">
+                                <Label :for="`ai-chat-${option.value}`">{{
+                                    option.label
+                                }}</Label>
+                                <p class="text-sm text-muted-foreground">
+                                    {{ option.description }}
+                                </p>
+                            </div>
+                        </div>
+                    </RadioGroup>
+                    <InputError :message="errors.ai_chat" />
+                </fieldset>
                 <Button :disabled="processing" class="focus-ring">Save</Button>
             </form>
         </CardContent>

@@ -73,8 +73,52 @@ class DigestSettingsPageTest extends TestCase
             ['news_enabled', null], ['news_enabled', 'yes'], ['learning_enabled', null], ['learning_enabled', 'yes'],
             ['news_time', '09:01'], ['news_time', '24:00'], ['news_time', null],
             ['learning_time', '9:30'], ['learning_time', '09:60'], ['learning_time', null],
-            ['max_items', 0], ['max_items', 21], ['max_items', 1.5], ['max_items', null],
+            ['ai_chat', 'invalid'], ['max_items', 0], ['max_items', 21], ['max_items', 1.5], ['max_items', null],
+            ['quizzes_enabled', null], ['quizzes_enabled', 'yes'],
         ];
+    }
+
+    public function test_quizzes_enabled_defaults_to_false_can_be_saved_and_is_kept_when_omitted(): void
+    {
+        $user = User::factory()->onboarded()->create();
+        $this->actingAs($user)->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.quizzes_enabled', false));
+
+        $this->actingAs($user)->from('/settings/digest')->put('/settings/digest', [...$this->payload(), 'quizzes_enabled' => true])
+            ->assertRedirect('/settings/digest')->assertSessionHasNoErrors();
+        $this->assertTrue($user->digestSettings()->sole()->refresh()->quizzes_enabled);
+        $this->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.quizzes_enabled', true));
+
+        $this->put('/settings/digest', $this->payload())->assertSessionHasNoErrors();
+        $this->assertTrue($user->digestSettings()->sole()->refresh()->quizzes_enabled);
+    }
+
+    public function test_ai_chat_defaults_to_chatgpt_and_is_shared(): void
+    {
+        $user = User::factory()->onboarded()->create();
+        $this->actingAs($user)->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+            ->where('settings.ai_chat', 'chatgpt')->where('aiChat', 'chatgpt'));
+    }
+
+    public function test_ai_chat_defaults_when_the_reader_has_no_settings(): void
+    {
+        $user = User::factory()->create();
+        $this->assertFalse($user->digestSettings()->exists());
+        $this->actingAs($user)->get('/features')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('aiChat', 'chatgpt'));
+    }
+
+    public function test_ai_chat_can_be_saved_and_omitted(): void
+    {
+        $user = User::factory()->onboarded()->create();
+        foreach (['chatgpt', 'claude', 'perplexity', 'copy'] as $target) {
+            $this->actingAs($user)->put('/settings/digest', [...$this->payload(), 'ai_chat' => $target])->assertSessionHasNoErrors();
+            $this->get('/settings/digest')->assertInertia(fn (Assert $page) => $page
+                ->where('settings.ai_chat', $target)->where('aiChat', $target));
+        }
+        $this->put('/settings/digest', $this->payload())->assertSessionHasNoErrors();
+        $this->assertSame('copy', $user->digestSettings()->sole()->ai_chat->value);
     }
 
     public function test_learning_cannot_be_enabled_without_a_learning_interest(): void

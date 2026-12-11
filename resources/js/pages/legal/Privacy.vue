@@ -5,7 +5,7 @@ import LegalLayout from '@/components/pulse/LegalLayout.vue';
 defineOptions({ layout: [] });
 const page = usePage<{ supportEmail: string }>();
 
-const lastUpdated = 'November 1, 2026';
+const lastUpdated = 'December 10, 2026';
 const sections = [
     { id: 'what-pulse-stores', label: 'What Pulse stores' },
     { id: 'your-ai-keys', label: 'Your AI keys' },
@@ -49,9 +49,11 @@ const sections = [
             </p>
             <p>
                 Pulse saves collected source titles, excerpts and links,
-                generated news and learning posts, topic history, delivery
-                status and error details. Database sessions include your IP
-                address and browser user agent, session data and last activity.
+                generated news and learning posts, your ratings of tips and
+                topics with their reasons and optional notes, topic history,
+                delivery status and error details. Database sessions include
+                your IP address and browser user agent, session data and last
+                activity.
             </p>
         </template>
         <template #your-ai-keys>
@@ -73,7 +75,9 @@ const sections = [
                 existing tags and candidate source titles, excerpts and links.
                 This can include newsletter excerpts from a connected inbox. For
                 learning posts, it sends your profile, the chosen topic and
-                category, existing tags and recent tip titles to avoid repeats.
+                category, existing tags, recent tip titles to avoid repeats, and
+                your ratings from the last 60 days (up to 30, with their reasons
+                and notes) so the content adjusts to your feedback.
             </p>
             <p>
                 Requests use the providers configured with your keys, with
@@ -88,6 +92,13 @@ const sections = [
         <template #services-involved>
             <ul>
                 <li>AI providers process the requests described above.</li>
+                <li>
+                    The Ask AI button on news items, tips and topics opens the
+                    AI chat you chose in settings, such as ChatGPT, Claude or
+                    Perplexity. The prompt is part of the link your browser
+                    opens; Pulse's server does not send the item or the prompt
+                    to that site.
+                </li>
                 <li>
                     The configured mail service handles recipient addresses and
                     messages for account mail, verification and email digests.
@@ -115,7 +126,11 @@ const sections = [
             <p>
                 Pulse uses a session cookie for your visit and sign-in, and a
                 CSRF token cookie to protect requests. If you choose to stay
-                signed in, a remember-me cookie supports that choice. The
+                signed in, a remember-me cookie supports that choice. After a
+                successful sign-in, the <code>last_login_method</code> cookie
+                keeps the method you used (password, passkey, Google or GitHub)
+                for one year, so the login page can show a Last used badge; it
+                holds the method name only, never your email address. The
                 <code>appearance</code> cookie saves your theme, and
                 <code>sidebar_state</code> saves whether the sidebar is open.
                 Your theme is also saved in your browser's local storage.
@@ -128,9 +143,10 @@ const sections = [
         </template>
         <template #retention>
             <p>
-                Account settings, keys, saved digests and their delivery history
-                are kept until you remove the relevant data or delete your
-                account. Saved digests have no automatic age-based expiry.
+                Account settings, keys, ratings, saved digests and their
+                delivery history are kept until you remove the relevant data or
+                delete your account. Saved digests have no automatic age-based
+                expiry.
             </p>
             <p>
                 Collected source items are shared records. The scheduled digest
@@ -151,7 +167,8 @@ const sections = [
                 your account, profile and digest settings, interest selections
                 and source subscriptions, custom sources and their credentials,
                 AI keys, delivery destinations and history, connected server
-                records, passkeys, saved posts and learning topic history.
+                records, passkeys, saved posts, ratings and learning topic
+                history.
             </p>
             <p>
                 Your sessions and password reset records are deleted too. Shared
